@@ -1,6 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import org.openphc.tiberbu.cce.emitter.config.CollectorProperties;
 import org.slf4j.Logger;
@@ -109,7 +110,7 @@ public class CollectorTokenService {
             log.info("OAuth2 token acquired, expires in {}s", tokenResponse.expiresIn());
             return cachedToken;
 
-        } catch (IOException | InterruptedException tokenRequestFailure) {
+        } catch (IOException | InterruptedException | JacksonException tokenRequestFailure) {
             if (tokenRequestFailure instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }

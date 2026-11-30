@@ -136,6 +136,17 @@ class CollectorTokenServiceTest {
         }
 
         @Test
+        void malformedTokenResponseThrowsCollectorTokenException() throws Exception {
+            // Jackson 3's parse errors are unchecked, so an IOException catch alone would let one escape.
+            CollectorTokenService collectorTokenService = collectorTokenServiceWith(oAuth2Auth());
+            doReturn(keycloakResponse(200, "<html>not json</html>")).when(httpClient).send(any(HttpRequest.class), any());
+
+            assertThatThrownBy(collectorTokenService::getToken)
+                    .isInstanceOf(CollectorTokenService.CollectorTokenException.class)
+                    .hasCauseInstanceOf(tools.jackson.core.JacksonException.class);
+        }
+
+        @Test
         void ioExceptionDuringTokenFetchThrowsCollectorTokenExceptionWithCause() throws Exception {
             CollectorTokenService collectorTokenService = collectorTokenServiceWith(oAuth2Auth());
             doThrow(new IOException("connection reset")).when(httpClient).send(any(HttpRequest.class), any());
