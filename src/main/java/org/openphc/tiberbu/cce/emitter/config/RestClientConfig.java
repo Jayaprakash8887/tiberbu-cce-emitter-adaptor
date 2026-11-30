@@ -62,13 +62,23 @@ public class RestClientConfig {
             return execution.execute(request, body);
         };
 
-        return RestClient.builder()
+        return newBuilder(jsonMapper)
                 .baseUrl(collectorProperties.url())
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(requestFactory)
                 .requestInterceptor(bearerTokenInterceptor)
-                .configureMessageConverters(converters ->
-                        converters.withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))
                 .build();
+    }
+
+    /**
+     * A builder whose JSON converter is the application's mapper, with the standard converters kept.
+     *
+     * <p>{@code registerDefaults()} keeps the String, byte[] and other standard converters. Without it
+     * the JSON converter is the only one, and a String body would be sent double-encoded.
+     */
+    static RestClient.Builder newBuilder(JsonMapper jsonMapper) {
+        return RestClient.builder()
+                .configureMessageConverters(converters -> converters.registerDefaults()
+                        .withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)));
     }
 }
