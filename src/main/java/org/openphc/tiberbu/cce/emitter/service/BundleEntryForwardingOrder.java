@@ -1,6 +1,6 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.hl7.fhir.r4.model.ResourceType;
 import org.openphc.tiberbu.cce.emitter.fhir.ClinicalEventTimeExtractor;
 import org.openphc.tiberbu.cce.emitter.fhir.ParentResourceTypeRank;

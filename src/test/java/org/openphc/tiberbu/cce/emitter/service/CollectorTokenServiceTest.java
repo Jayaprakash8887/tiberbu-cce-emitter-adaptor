@@ -1,6 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class CollectorTokenServiceTest {
     private static final String TOKEN_JSON =
             "{\"access_token\":\"abc-123\",\"expires_in\":300,\"token_type\":\"Bearer\"}";
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     private HttpClient httpClient;
 
     @BeforeEach

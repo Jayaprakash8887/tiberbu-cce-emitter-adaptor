@@ -1,8 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.fhir;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -209,7 +209,7 @@ public class BundleEntryExtractor {
         // else (a bare Patient, an Encounter, ...) is "not the contract" per
         // api-reference.md § 3.3 and is treated as non-processable.
         JsonNode bundleResourceTypeNode = bundleNode.get(BUNDLE_RESOURCE_TYPE_FIELD);
-        String bundleResourceType = bundleResourceTypeNode == null ? null : bundleResourceTypeNode.asText(null);
+        String bundleResourceType = bundleResourceTypeNode == null ? null : bundleResourceTypeNode.asString(null);
         if (!BUNDLE_RESOURCE_TYPE_VALUE.equals(bundleResourceType)) {
             log.debug("resource.resourceType is '{}', not '{}' — nothing to extract",
                     bundleResourceType, BUNDLE_RESOURCE_TYPE_VALUE);
@@ -271,7 +271,7 @@ public class BundleEntryExtractor {
         // so an entry that does not carry one cannot be processed and is
         // dropped here rather than deferred to a later, noisier failure.
         JsonNode eventResourceTypeNode = eventResourceNode.get(BUNDLE_RESOURCE_TYPE_FIELD);
-        String eventResourceType = eventResourceTypeNode == null ? null : eventResourceTypeNode.asText(null);
+        String eventResourceType = eventResourceTypeNode == null ? null : eventResourceTypeNode.asString(null);
         if (eventResourceType == null || eventResourceType.isBlank()) {
             log.debug("Bundle entry[{}].resource has no resourceType — skipping", bundleEntryIndex);
             return Optional.empty();
@@ -305,7 +305,7 @@ public class BundleEntryExtractor {
         }
 
         JsonNode entryResourceTypeNode = entryResourceNode.get(BUNDLE_RESOURCE_TYPE_FIELD);
-        String entryResourceType = entryResourceTypeNode == null ? null : entryResourceTypeNode.asText(null);
+        String entryResourceType = entryResourceTypeNode == null ? null : entryResourceTypeNode.asString(null);
         return PATIENT_RESOURCE_TYPE_VALUE.equals(entryResourceType);
     }
 
@@ -337,7 +337,7 @@ public class BundleEntryExtractor {
             // or string — isObject() rejects those, since the envelope must
             // be a JSON object to have a "resource" key at all.
             return parsedNode.isObject() ? parsedNode : null;
-        } catch (JsonProcessingException malformedJson) {
+        } catch (JacksonException malformedJson) {
             log.debug("Request body is not valid JSON — nothing to extract: {}", malformedJson.getMessage());
             return null;
         }
@@ -361,7 +361,7 @@ public class BundleEntryExtractor {
     private String writeAsJson(JsonNode resourceNode) {
         try {
             return objectMapper.writeValueAsString(resourceNode);
-        } catch (JsonProcessingException serializationFailure) {
+        } catch (JacksonException serializationFailure) {
             // A node just parsed from JSON should always re-serialize; guard anyway so a
             // hiccup here degrades to "skip this entry", never an unhandled exception.
             log.warn("Failed to serialize bundle entry resource back to JSON: {}",

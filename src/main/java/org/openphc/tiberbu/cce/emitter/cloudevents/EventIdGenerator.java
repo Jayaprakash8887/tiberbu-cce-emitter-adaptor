@@ -1,10 +1,10 @@
 package org.openphc.tiberbu.cce.emitter.cloudevents;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -53,8 +53,11 @@ public class EventIdGenerator {
      * Writes a JSON tree with every object's keys sorted, so the same content
      * gives the same bytes whatever key order the sender used. Array order is
      * kept: in FHIR it is meaningful.
+     *
+     * <p>Built with Jackson 2's defaults, so the bytes (and so the event ids) are
+     * the same as before the move to Jackson 3.
      */
-    private static final ObjectMapper CANONICAL_JSON_WRITER = JsonMapper.builder()
+    private static final ObjectMapper CANONICAL_JSON_WRITER = JsonMapper.builderWithJackson2Defaults()
             .enable(JsonNodeFeature.WRITE_PROPERTIES_SORTED)
             .build();
 
@@ -81,7 +84,7 @@ public class EventIdGenerator {
     private static String canonicalJson(JsonNode resource) {
         try {
             return CANONICAL_JSON_WRITER.writeValueAsString(resource);
-        } catch (JsonProcessingException unwritableTree) {
+        } catch (JacksonException unwritableTree) {
             // a tree that was just parsed from JSON can always be written back
             throw new IllegalStateException("Could not write FHIR resource as canonical JSON", unwritableTree);
         }

@@ -1,6 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.fhir;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  */
 class BundleEntryExtractorTest {
 
-    private final BundleEntryExtractor bundleEntryExtractor = new BundleEntryExtractor(new ObjectMapper());
+    private final BundleEntryExtractor bundleEntryExtractor = new BundleEntryExtractor(JsonMapper.builderWithJackson2Defaults().build());
 
     private static final String PATIENT_ENTRY = """
             {

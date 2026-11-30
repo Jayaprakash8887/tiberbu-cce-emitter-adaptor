@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -77,7 +78,7 @@ class InboundEventServiceTest {
     private CloudEventDto cloudEvent(String type) {
         return new CloudEventDto("1.0", "evt-" + type, "tiberbu", type, PATIENT_ID,
                 "2026-09-01T11:55:42.118Z", "application/fhir+json", "FAC-0001", null, null,
-                "corr-1", new ObjectMapper().createObjectNode().put("resourceType", type));
+                "corr-1", JsonMapper.builderWithJackson2Defaults().build().createObjectNode().put("resourceType", type));
     }
 
     private CollectorResponse acceptedResponse() {
@@ -390,7 +391,7 @@ class InboundEventServiceTest {
     class ForwardingOrder {
 
         private CloudEventDto timedCloudEvent(String type, String timeField, String time) {
-            ObjectMapper objectMapper = new ObjectMapper();
+            ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
             ObjectNode resource = objectMapper.createObjectNode().put("resourceType", type);
             if ("period".equals(timeField)) {
                 resource.putObject("period").put("start", time);

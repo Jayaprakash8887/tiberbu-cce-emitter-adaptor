@@ -6,6 +6,10 @@ server:
 spring:
   application:
     name: tiberbu-cce-emitter-adaptor
+  # Spring Boot 4 uses Jackson 3. Keep Jackson 2's defaults so the JSON sent to the Collector and
+  # returned by the API does not change (Jackson 3 would otherwise sort properties alphabetically).
+  jackson:
+    use-jackson2-defaults: true
 
 # CCE Collector Configuration
 cce:
@@ -140,7 +144,8 @@ management:
       probes:
         enabled: true
     prometheus:
-      enabled: true
+      # "enabled: true" before Spring Boot 4; "access" replaced it (same meaning).
+      access: unrestricted
   health:
     livenessState:
       enabled: true

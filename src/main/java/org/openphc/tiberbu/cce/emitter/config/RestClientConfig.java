@@ -7,7 +7,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 
@@ -32,14 +34,22 @@ public class RestClientConfig {
      * non-blank value — when neither auth mode is configured, no
      * {@code Authorization} header is sent at all.
      *
+     * <p>JSON is read and written with the application's own {@link JsonMapper}
+     * (Spring Boot's, with Jackson 2's defaults). Without it, the client would use
+     * a plain Jackson 3 mapper, which sorts the CloudEvent's fields alphabetically
+     * — a change to the JSON the Collector receives.
+     *
      * @param collectorProperties Collector target + timeout configuration
      * @param collectorTokenService resolves the Bearer token per request (OAuth2, static, or none)
+     * @param jsonMapper the application's JSON mapper
      * @return the configured {@link RestClient}, qualified {@code "collectorRestClient"}
      */
     @Bean
     @Qualifier("collectorRestClient")
     public RestClient collectorRestClient(
-            CollectorProperties collectorProperties, CollectorTokenService collectorTokenService) {
+            CollectorProperties collectorProperties,
+            CollectorTokenService collectorTokenService,
+            JsonMapper jsonMapper) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(collectorProperties.timeout()));
         requestFactory.setReadTimeout(Duration.ofMillis(collectorProperties.timeout()));
@@ -57,6 +67,8 @@ public class RestClientConfig {
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(requestFactory)
                 .requestInterceptor(bearerTokenInterceptor)
+                .configureMessageConverters(converters ->
+                        converters.withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))
                 .build();
     }
 }

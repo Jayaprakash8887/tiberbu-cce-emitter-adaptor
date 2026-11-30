@@ -1,8 +1,9 @@
 package org.openphc.tiberbu.cce.emitter.redaction;
 
+import tools.jackson.databind.json.JsonMapper;
 import ca.uhn.fhir.context.FhirContext;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TiberbuPayloadRedactionTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
     private static final String FACILITY = "KE-SHRF-F75DBB8A-E36C-44DE-95F4";
 
     private final ClinicalDataRedactor redactor =
@@ -87,9 +88,9 @@ class TiberbuPayloadRedactionTest {
         assertThat(observation.has("referenceRange")).isFalse();
         assertThat(observation.has("method")).isFalse();
         assertThat(observation.path("subject").has("display")).as("patient name").isFalse();
-        assertThat(observation.path("subject").path("reference").asText()).isEqualTo("Patient/KE-SHRP-TEST-0001");
-        assertThat(observation.at("/category/0/coding/0/code").asText()).isEqualTo("vital-signs");
-        assertThat(observation.at("/code/coding/0/code").asText()).isEqualTo("8310-5");
+        assertThat(observation.path("subject").path("reference").asString()).isEqualTo("Patient/KE-SHRP-TEST-0001");
+        assertThat(observation.at("/category/0/coding/0/code").asString()).isEqualTo("vital-signs");
+        assertThat(observation.at("/code/coding/0/code").asString()).isEqualTo("8310-5");
         assertFacilityAndTimeUnchanged(redacted);
     }
 
@@ -110,7 +111,7 @@ class TiberbuPayloadRedactionTest {
         assertThat(redacted.resource().has("code")).isFalse();
         assertThat(redacted.resource().has("text")).isFalse();
         assertThat(redacted.resource().toString()).doesNotContain("diabetes");
-        assertThat(redacted.resource().at("/clinicalStatus/coding/0/code").asText()).isEqualTo("active");
+        assertThat(redacted.resource().at("/clinicalStatus/coding/0/code").asString()).isEqualTo("active");
         assertFacilityAndTimeUnchanged(redacted);
     }
 
@@ -131,8 +132,8 @@ class TiberbuPayloadRedactionTest {
 
         assertThat(redacted.resource().has("extension")).isFalse();
         assertThat(redacted.resource().has("reasonCode")).isFalse();
-        assertThat(redacted.resource().at("/class/code").asText()).isEqualTo("AMB");
-        assertThat(redacted.resource().at("/type/0/coding/0/code").asText()).isEqualTo("11429006");
+        assertThat(redacted.resource().at("/class/code").asString()).isEqualTo("AMB");
+        assertThat(redacted.resource().at("/type/0/coding/0/code").asString()).isEqualTo("11429006");
         assertThat(redacted.facilityAfter().facilityId()).isEqualTo(FACILITY);
         assertFacilityAndTimeUnchanged(redacted);
     }
@@ -151,8 +152,8 @@ class TiberbuPayloadRedactionTest {
 
         assertThat(redacted.resource().has("diagnosis")).isFalse();
         assertThat(redacted.resource().path("patient").has("display")).as("patient name").isFalse();
-        assertThat(redacted.resource().at("/type/0/coding/0/code").asText()).isEqualTo("general-opd");
-        assertThat(redacted.resource().path("status").asText()).isEqualTo("active");
+        assertThat(redacted.resource().at("/type/0/coding/0/code").asString()).isEqualTo("general-opd");
+        assertThat(redacted.resource().path("status").asString()).isEqualTo("active");
         assertThat(redacted.facilityAfter().facilityId()).isEqualTo(FACILITY);
         assertFacilityAndTimeUnchanged(redacted);
     }
@@ -178,7 +179,7 @@ class TiberbuPayloadRedactionTest {
         assertThat(redacted.resource().has("code")).isFalse();
         assertThat(redacted.resource().has("note")).isFalse();
         assertThat(redacted.resource().has("extension")).as("the incident scene").isFalse();
-        assertThat(redacted.resource().at("/category/0/coding/0/code").asText()).isEqualTo("108252007");
+        assertThat(redacted.resource().at("/category/0/coding/0/code").asString()).isEqualTo("108252007");
         assertThat(redacted.facilityAfter().facilityId()).isEqualTo(FACILITY);
         assertFacilityAndTimeUnchanged(redacted);
     }
@@ -199,7 +200,7 @@ class TiberbuPayloadRedactionTest {
         assertThat(redacted.resource().has("medicationCodeableConcept")).isFalse();
         assertThat(redacted.resource().has("dosageInstruction")).isFalse();
         assertThat(redacted.resource().has("dispenseRequest")).isFalse();
-        assertThat(redacted.resource().at("/category/0/coding/0/code").asText()).isEqualTo("outpatient");
+        assertThat(redacted.resource().at("/category/0/coding/0/code").asString()).isEqualTo("outpatient");
         assertFacilityAndTimeUnchanged(redacted);
     }
 
@@ -218,7 +219,7 @@ class TiberbuPayloadRedactionTest {
         assertThat(redacted.resource().has("medicationCodeableConcept")).isFalse();
         assertThat(redacted.resource().has("quantity")).isFalse();
         assertThat(redacted.resource().has("daysSupply")).isFalse();
-        assertThat(redacted.resource().path("status").asText()).isEqualTo("completed");
+        assertThat(redacted.resource().path("status").asString()).isEqualTo("completed");
         assertFacilityAndTimeUnchanged(redacted);
     }
 
@@ -234,7 +235,7 @@ class TiberbuPayloadRedactionTest {
                 """);
 
         assertThat(redacted.resource().has("code")).isFalse();
-        assertThat(redacted.resource().path("status").asText()).isEqualTo("completed");
+        assertThat(redacted.resource().path("status").asString()).isEqualTo("completed");
         assertFacilityAndTimeUnchanged(redacted);
     }
 
@@ -256,8 +257,8 @@ class TiberbuPayloadRedactionTest {
 
         assertThat(redacted.resource().has("section")).isFalse();
         assertThat(redacted.resource().toString()).doesNotContain("diabetes");
-        assertThat(redacted.resource().at("/type/coding/0/code").asText()).isEqualTo("60591-5");
-        assertThat(redacted.resource().path("title").asText()).startsWith("Visit Summary");
+        assertThat(redacted.resource().at("/type/coding/0/code").asString()).isEqualTo("60591-5");
+        assertThat(redacted.resource().path("title").asString()).startsWith("Visit Summary");
         assertThat(redacted.facilityAfter().facilityId()).isEqualTo(FACILITY);
         assertFacilityAndTimeUnchanged(redacted);
     }
@@ -275,8 +276,8 @@ class TiberbuPayloadRedactionTest {
                 """);
 
         assertThat(redacted.resource().path("patient").has("display")).as("patient name").isFalse();
-        assertThat(redacted.resource().path("status").asText()).isEqualTo("active");
-        assertThat(redacted.resource().at("/category/0/coding/0/code").asText()).isEqualTo("59284-0");
+        assertThat(redacted.resource().path("status").asString()).isEqualTo("active");
+        assertThat(redacted.resource().at("/category/0/coding/0/code").asString()).isEqualTo("59284-0");
         assertThat(redacted.facilityAfter().facilityId()).isEqualTo(FACILITY);
         assertFacilityAndTimeUnchanged(redacted);
     }

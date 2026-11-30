@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.redaction;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RedactionConfigBindingTest {
 
     private static ClinicalDataRedactionProperties properties;
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults().build();
 
     @BeforeAll
     static void bindRealApplicationYml() throws IOException {
@@ -243,11 +244,11 @@ class RedactionConfigBindingTest {
                 "Plasmodium", "Paracetamol", "CAPTOPRIL", "Test Kyle", "2001-01-01", "Breech");
 
         // The Encounter's location and type are not extension content and must survive.
-        assertThat(out.path("hospitalization").path("origin").path("reference").asText())
+        assertThat(out.path("hospitalization").path("origin").path("reference").asString())
                 .isEqualTo("Location/abc");
-        assertThat(out.path("location").get(0).path("location").path("reference").asText())
+        assertThat(out.path("location").get(0).path("location").path("reference").asString())
                 .isEqualTo("Location/xyz");
-        assertThat(out.path("type").get(0).path("coding").get(0).path("display").asText())
+        assertThat(out.path("type").get(0).path("coding").get(0).path("display").asString())
                 .isEqualTo("TRANSFER_ENCOUNTER");
     }
 
@@ -272,7 +273,7 @@ class RedactionConfigBindingTest {
             assertThat(out.has("extension"))
                     .as("%s must keep extension", type)
                     .isTrue();
-            assertThat(out.path("extension").get(0).path("valueString").asText()).isEqualTo("1651");
+            assertThat(out.path("extension").get(0).path("valueString").asString()).isEqualTo("1651");
         }
     }
 
@@ -297,8 +298,8 @@ class RedactionConfigBindingTest {
         assertThat(redacted.path("subject").has("display")).as("the patient name").isFalse();
 
         // What CCE needs to keep working
-        assertThat(redacted.path("subject").path("reference").asText()).isEqualTo("Patient/241018-1228-7904");
-        assertThat(redacted.path("clinicalStatus").path("coding").get(0).path("code").asText()).isEqualTo("active");
-        assertThat(redacted.path("recordedDate").asText()).isEqualTo("2026-07-24T10:51:53+02:00");
+        assertThat(redacted.path("subject").path("reference").asString()).isEqualTo("Patient/241018-1228-7904");
+        assertThat(redacted.path("clinicalStatus").path("coding").get(0).path("code").asString()).isEqualTo("active");
+        assertThat(redacted.path("recordedDate").asString()).isEqualTo("2026-07-24T10:51:53+02:00");
     }
 }

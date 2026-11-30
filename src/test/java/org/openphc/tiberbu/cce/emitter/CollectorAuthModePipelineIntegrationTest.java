@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -60,6 +61,7 @@ class CollectorAuthModePipelineIntegrationTest {
     @Nested
     @DisplayName("static token configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    @AutoConfigureTestRestTemplate
     class StaticToken {
 
         private static final WireMockServer collectorMock =
@@ -98,6 +100,7 @@ class CollectorAuthModePipelineIntegrationTest {
     @Nested
     @DisplayName("neither auth mode configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    @AutoConfigureTestRestTemplate
     class NoAuth {
 
         private static final WireMockServer collectorMock =
@@ -137,6 +140,7 @@ class CollectorAuthModePipelineIntegrationTest {
     @Nested
     @DisplayName("OAuth2 configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    @AutoConfigureTestRestTemplate
     class OAuth2 {
 
         private static final WireMockServer collectorMock =

@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.redaction;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ClinicalDataRedactorTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private ClinicalDataRedactor redactor;
 
     @BeforeEach
@@ -83,7 +84,7 @@ class ClinicalDataRedactorTest {
                 }
                 """;
 
-        private final ObjectMapper m = new ObjectMapper();
+        private final ObjectMapper m = JsonMapper.builderWithJackson2Defaults().build();
         private final ClinicalDataRedactor r = new ClinicalDataRedactor(
                 new ClinicalDataRedactionProperties(true, null), new SimpleMeterRegistry());
 
@@ -93,7 +94,7 @@ class ClinicalDataRedactorTest {
             JsonNode out = r.redact(m.readTree(CHIEF_COMPLAINT));
             assertThat(out.has("valueString")).isFalse();
             assertThat(out.has("extension")).as("em-no-findings-on-exam is the exam result").isFalse();
-            assertThat(out.get("code").get("coding").get(0).get("code").asText()).isEqualTo("33747-0");
+            assertThat(out.get("code").get("coding").get(0).get("code").asString()).isEqualTo("33747-0");
         }
 
         @Test
@@ -111,12 +112,12 @@ class ClinicalDataRedactorTest {
         @DisplayName("everything CCE matches on survives")
         void preservesDownstreamFields() throws Exception {
             JsonNode out = r.redact(m.readTree(CHIEF_COMPLAINT));
-            assertThat(out.get("resourceType").asText()).isEqualTo("Observation");
-            assertThat(out.get("category").get(0).get("coding").get(0).get("code").asText()).isEqualTo("survey");
-            assertThat(out.get("status").asText()).isEqualTo("final");
-            assertThat(out.get("effectiveDateTime").asText()).isEqualTo("2026-09-08T20:03:03+02:00");
-            assertThat(out.get("subject").get("reference").asText()).isEqualTo("Patient/260908-0000-6502");
-            assertThat(out.get("performer").get(0).get("reference").asText())
+            assertThat(out.get("resourceType").asString()).isEqualTo("Observation");
+            assertThat(out.get("category").get(0).get("coding").get(0).get("code").asString()).isEqualTo("survey");
+            assertThat(out.get("status").asString()).isEqualTo("final");
+            assertThat(out.get("effectiveDateTime").asString()).isEqualTo("2026-09-08T20:03:03+02:00");
+            assertThat(out.get("subject").get("reference").asString()).isEqualTo("Patient/260908-0000-6502");
+            assertThat(out.get("performer").get(0).get("reference").asString())
                     .isEqualTo("Practitioner/HLC-PRAC-2026-00005");
         }
     }
@@ -145,10 +146,10 @@ class ClinicalDataRedactorTest {
         assertThat(out.toString()).doesNotContain("Type 2 diabetes").doesNotContain("5A11");
 
         // clinicalStatus/verificationStatus are status keys a protocol step may trigger on — must survive
-        assertThat(out.get("clinicalStatus").get("coding").get(0).get("code").asText()).isEqualTo("active");
-        assertThat(out.get("verificationStatus").get("coding").get(0).get("code").asText()).isEqualTo("confirmed");
-        assertThat(out.get("onsetDateTime").asText()).isEqualTo("2026-04-21T22:16:59+02:00");
-        assertThat(out.get("subject").get("reference").asText()).isEqualTo("Patient/260119-0035-6404");
+        assertThat(out.get("clinicalStatus").get("coding").get(0).get("code").asString()).isEqualTo("active");
+        assertThat(out.get("verificationStatus").get("coding").get(0).get("code").asString()).isEqualTo("confirmed");
+        assertThat(out.get("onsetDateTime").asString()).isEqualTo("2026-04-21T22:16:59+02:00");
+        assertThat(out.get("subject").get("reference").asString()).isEqualTo("Patient/260119-0035-6404");
     }
 
     @Test
@@ -175,12 +176,12 @@ class ClinicalDataRedactorTest {
 
         // patient.display (not subject.display) — this resource uses `patient`
         assertThat(out.get("patient").has("display")).isFalse();
-        assertThat(out.get("patient").get("reference").asText()).isEqualTo("Patient/260119-0035-6404");
+        assertThat(out.get("patient").get("reference").asString()).isEqualTo("Patient/260119-0035-6404");
 
         // facility attribution via extension valueReference must survive
-        assertThat(out.get("extension").get(0).get("valueReference").get("reference").asText())
+        assertThat(out.get("extension").get(0).get("valueReference").get("reference").asString())
                 .isEqualTo("Location/0022");
-        assertThat(out.get("recordedDate").asText()).isEqualTo("2026-04-21");
+        assertThat(out.get("recordedDate").asString()).isEqualTo("2026-04-21");
     }
 
     @Test
@@ -207,9 +208,9 @@ class ClinicalDataRedactorTest {
         assertThat(out.toString()).doesNotContain("Glycoprotein");
 
         // category distinguishes a laboratory order and is used by the lab-results trigger
-        assertThat(out.get("category").get("coding").get("code").asText()).isEqualTo("108252007");
-        assertThat(out.get("intent").asText()).isEqualTo("order");
-        assertThat(out.get("occurrenceDateTime").asText()).isEqualTo("2026-04-21T22:08:06+02:00");
+        assertThat(out.get("category").get("coding").get("code").asString()).isEqualTo("108252007");
+        assertThat(out.get("intent").asString()).isEqualTo("order");
+        assertThat(out.get("occurrenceDateTime").asString()).isEqualTo("2026-04-21T22:08:06+02:00");
     }
 
     @Test
@@ -228,10 +229,10 @@ class ClinicalDataRedactorTest {
                 """;
         JsonNode out = redact(encounter);
 
-        assertThat(out.get("type").get(0).get("coding").get(0).get("display").asText())
+        assertThat(out.get("type").get(0).get("coding").get(0).get("display").asString())
                 .isEqualTo("TRANSFER_ENCOUNTER");
-        assertThat(out.get("class").get("code").asText()).isEqualTo("AMB");
-        assertThat(out.get("location").get(0).get("location").get("reference").asText()).isEqualTo("Location/0032");
+        assertThat(out.get("class").get("code").asString()).isEqualTo("AMB");
+        assertThat(out.get("location").get(0).get("location").get("reference").asString()).isEqualTo("Location/0032");
         assertThat(out.get("subject").has("display")).isFalse();
     }
 
@@ -278,7 +279,7 @@ class ClinicalDataRedactorTest {
                 """
                 { "resourceType": "Condition", "code": { "coding": [ { "display": "Type 2 diabetes mellitus" } ] } }
                 """));
-        assertThat(out.get("code").get("coding").get(0).get("display").asText())
+        assertThat(out.get("code").get("coding").get(0).get("display").asString())
                 .isEqualTo("Type 2 diabetes mellitus");
     }
 
@@ -314,10 +315,10 @@ class ClinicalDataRedactorTest {
                   "patient": { "reference": "Patient/260119-0035-6404", "display": "Jane Doe" },
                   "dateTime": "2026-04-21T22:08:06+02:00" }
                 """);
-        assertThat(out.get("status").asText()).isEqualTo("active");
-        assertThat(out.get("scope").get("coding").get(0).get("code").asText()).isEqualTo("patient-privacy");
-        assertThat(out.get("category").get(0).get("coding").get(0).get("code").asText()).isEqualTo("INFA");
-        assertThat(out.get("dateTime").asText()).isEqualTo("2026-04-21T22:08:06+02:00");
+        assertThat(out.get("status").asString()).isEqualTo("active");
+        assertThat(out.get("scope").get("coding").get(0).get("code").asString()).isEqualTo("patient-privacy");
+        assertThat(out.get("category").get(0).get("coding").get(0).get("code").asString()).isEqualTo("INFA");
+        assertThat(out.get("dateTime").asString()).isEqualTo("2026-04-21T22:08:06+02:00");
         assertThat(out.get("patient").has("display")).isFalse();   // name still goes
     }
 
@@ -334,9 +335,9 @@ class ClinicalDataRedactorTest {
                 """);
         assertThat(req.toString()).doesNotContain("Aminophylline").doesNotContain("twice daily");
         assertThat(req.has("dispenseRequest")).isFalse();
-        assertThat(req.get("intent").asText()).isEqualTo("order");          // protocol conditions read intent
-        assertThat(req.get("authoredOn").asText()).isEqualTo("2026-04-21T22:08:06+02:00");
-        assertThat(req.get("requester").get("reference").asText()).isEqualTo("Practitioner/HLC-PRAC-2026-00009");
+        assertThat(req.get("intent").asString()).isEqualTo("order");          // protocol conditions read intent
+        assertThat(req.get("authoredOn").asString()).isEqualTo("2026-04-21T22:08:06+02:00");
+        assertThat(req.get("requester").get("reference").asString()).isEqualTo("Practitioner/HLC-PRAC-2026-00009");
 
         JsonNode disp = redact("""
                 { "resourceType": "MedicationDispense", "status": "completed",
@@ -347,7 +348,7 @@ class ClinicalDataRedactorTest {
         assertThat(disp.toString()).doesNotContain("Aminophylline");
         assertThat(disp.has("quantity")).isFalse();
         // whenHandedOver is a clinical-time field the SLA engine reads
-        assertThat(disp.get("whenHandedOver").asText()).isEqualTo("2026-04-21T22:30:00+02:00");
+        assertThat(disp.get("whenHandedOver").asString()).isEqualTo("2026-04-21T22:30:00+02:00");
     }
 
     @Test
@@ -362,8 +363,8 @@ class ClinicalDataRedactorTest {
                 """);
         assertThat(out.has("code")).isFalse();
         assertThat(out.toString()).doesNotContain("Appendectomy");
-        assertThat(out.get("performedDateTime").asText()).isEqualTo("2026-04-21T22:08:06+02:00");
-        assertThat(out.get("location").get("reference").asText()).isEqualTo("Location/0022");
+        assertThat(out.get("performedDateTime").asString()).isEqualTo("2026-04-21T22:08:06+02:00");
+        assertThat(out.get("location").get("reference").asString()).isEqualTo("Location/0022");
     }
 
     @Test
@@ -373,7 +374,7 @@ class ClinicalDataRedactorTest {
                 { "resourceType": "Encounter", "status": "in-progress",
                   "subject": { "reference": "Patient/260908-0000-6502" } }
                 """);
-        assertThat(out.get("resourceType").asText()).isEqualTo("Encounter");
-        assertThat(out.get("subject").get("reference").asText()).isEqualTo("Patient/260908-0000-6502");
+        assertThat(out.get("resourceType").asString()).isEqualTo("Encounter");
+        assertThat(out.get("subject").get("reference").asString()).isEqualTo("Patient/260908-0000-6502");
     }
 }

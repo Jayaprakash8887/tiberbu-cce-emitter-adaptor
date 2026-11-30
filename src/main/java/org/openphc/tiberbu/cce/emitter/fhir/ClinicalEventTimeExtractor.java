@@ -1,6 +1,6 @@
 package org.openphc.tiberbu.cce.emitter.fhir;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.hl7.fhir.r4.model.DateTimeType;
@@ -171,10 +171,10 @@ public class ClinicalEventTimeExtractor {
                 return null;
             }
             if (bound == null) {
-                return node.isTextual() ? parser.apply(node.asText()) : null;
+                return node.isString() ? parser.apply(node.asString()) : null;
             }
             JsonNode boundNode = node.get(bound);
-            return (boundNode != null && boundNode.isTextual()) ? parser.apply(boundNode.asText()) : null;
+            return (boundNode != null && boundNode.isString()) ? parser.apply(boundNode.asString()) : null;
         }
     }
 }

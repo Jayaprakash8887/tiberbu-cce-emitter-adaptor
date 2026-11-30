@@ -13,7 +13,8 @@ import org.openphc.tiberbu.cce.emitter.service.CollectorForwardingService;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code InboundEventService}'s multi-entry failure policy.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
 class ActuatorMetricsIntegrationTest {
 
     private static final String PATIENT_ID = "KE-SHRP-170CDF0A-1363-4972-B36A";
