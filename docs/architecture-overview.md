@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits behind the gateway and serves a single source system — **TibERbu**. It is responsible for:
+The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behind the gateway and serves a single source system — **TibERbu**. It is responsible for:
 
 1. **Receiving** Bundle-based clinical event payloads from TibERbu through the gateway to `POST /inbound`
 2. **Ignoring** any bundle entry whose resource type is `Patient`, as it is not an event payload
@@ -30,7 +30,7 @@ The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits be
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
 │        ★ tibERbu CCE Emitter Adaptor (this service) ★       │
-│             Spring Boot 3.4.x + HAPI FHIR 7.4.0             │
+│             Spring Boot 4.0.x + HAPI FHIR 9.0.0             │
 │                                                             │
 │ 1. Receive Bundle payload via POST /inbound                 │
 │ 2. Ignore any confirmed Patient entry                       │
@@ -70,19 +70,19 @@ The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits be
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 3.4.x |
-| Build tool | Gradle (Kotlin DSL) | 8.x |
+| Framework | Spring Boot (Spring Framework 7) | 4.0.x |
+| Build tool | Gradle (Kotlin DSL) | 9.x |
 | HTTP server | Embedded Tomcat | (via Spring Boot) |
 | REST endpoints | Spring Web (`@RestController`) | |
-| HTTP client | Spring `RestClient` | (Spring 6.1+) |
-| FHIR library | HAPI FHIR | 7.4.0 |
-| JSON | Jackson | (via Spring Boot) |
-| Retry | Spring Retry | |
+| HTTP client | Spring `RestClient` | (Spring Framework 7) |
+| FHIR library | HAPI FHIR | 9.0.0 |
+| JSON | Jackson 3, with Jackson 2's defaults (`spring.jackson.use-jackson2-defaults`), so the JSON is the same as before | (via Spring Boot) |
+| Retry | Spring Retry (version pinned: Spring Boot 4 no longer manages it) | 2.0.x |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
 | Configuration | `application.yml` + `@ConfigurationProperties` | |
-| Testing | JUnit 5, Spring Boot Test, WireMock | |
+| Testing | JUnit 6, Spring Boot Test, WireMock | |
 | Coverage | JaCoCo | (Gradle plugin) |
-| Static analysis | SonarQube Cloud (`org.sonarqube`) | 6.3.1.5724 |
+| Static analysis | SonarQube Cloud (`org.sonarqube`) | 7.6.0.18749 |
 
 ## 5. Source Routing
 
@@ -376,13 +376,14 @@ Registered in `InboundEventService` and `CollectorForwardingService` via constru
 
 ### Prometheus
 
-Spring Boot 3.4.x requires explicit Prometheus enablement in `application.yml`:
+Prometheus is turned on explicitly in `application.yml`. Since Spring Boot 4 the endpoint switch is
+`access: unrestricted` (it was `enabled: true` before):
 
 ```yaml
 management:
   endpoint:
     prometheus:
-      enabled: true
+      access: unrestricted
   prometheus:
     metrics:
       export:

@@ -5,7 +5,7 @@
 | Tool | Version | Check |
 |------|---------|-------|
 | **Java** | 21 LTS (Eclipse Temurin recommended) | `java --version` → `21.x` |
-| **Gradle** | 8.x (via wrapper) | `./gradlew --version` → `8.x` |
+| **Gradle** | 9.x (via wrapper) | `./gradlew --version` → `9.x` |
 | **Docker** | 24.x+ | `docker --version` |
 | **Docker Compose** | 2.x (plugin) | `docker compose version` |
 | **Git** | 2.x+ | `git --version` |
@@ -84,10 +84,10 @@ tiberbu-cce-emitter-adaptor/
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.4.1"
+    id("org.springframework.boot") version "4.0.10"
     id("io.spring.dependency-management") version "1.1.7"
     id("jacoco")
-    id("org.sonarqube") version "6.3.1.5724"
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "org.openphc.tiberbu.cce"
@@ -109,17 +109,17 @@ repositories {
     mavenCentral()
 }
 
-val hapiFhirVersion = "7.4.0"
-val wiremockVersion = "3.9.2"
+val hapiFhirVersion = "9.0.0"
+val wiremockVersion = "3.13.2"
 
 dependencies {
     // Spring Boot starters
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
-    // Spring Retry — Collector forwarding backoff
-    implementation("org.springframework.retry:spring-retry")
+    // Spring Retry — Collector forwarding backoff. Boot 4 no longer manages its version.
+    implementation("org.springframework.retry:spring-retry:2.0.13")
     implementation("org.springframework:spring-aspects")
 
     // HAPI FHIR — R4 parsing of bundle entries
@@ -128,7 +128,7 @@ dependencies {
 
     // Observability
     implementation("io.micrometer:micrometer-registry-prometheus")
-    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
+    implementation("net.logstash.logback:logstash-logback-encoder:9.0")
 
     // Lombok
     compileOnly("org.projectlombok:lombok")
@@ -136,6 +136,10 @@ dependencies {
 
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // Boot 4 splits the test slices into their own starters: @WebMvcTest, and TestRestTemplate.
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-resttestclient")
+    testImplementation("org.springframework.boot:spring-boot-restclient")
     testImplementation("org.wiremock:wiremock-standalone:$wiremockVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -538,7 +542,7 @@ Expected: `202 Accepted` with an `application/json` body of `{"status":"processe
 ./gradlew test
 ```
 
-Unit and slice tests (JUnit 5 + Mockito, `@WebMvcTest`, WireMock-backed service-layer
+Unit and slice tests (JUnit 6 + Mockito, `@WebMvcTest`, WireMock-backed service-layer
 tests via `ApplicationContextRunner`) live in `src/test/java/`, mirroring the main
 package structure — e.g. `CollectorForwardingRetryTest` (retry-count and outbound
 auth-header behavior against a real, WireMock-stubbed Collector, through a real Spring
@@ -582,7 +586,7 @@ JaCoCo for coverage.
 |----------|-------|
 | Organization | `openphc` |
 | Project key | `openphc_tiberbu-cce-emitter-adaptor` |
-| Scanner plugin | `org.sonarqube` 6.3.1.5724 |
+| Scanner plugin | `org.sonarqube` 7.6.0.18749 |
 | Coverage | JaCoCo XML at `build/reports/jacoco/test/jacocoTestReport.xml` |
 | CI workflow | `.github/workflows/sonarqube.yml` |
 | Required secret | `SONAR_TOKEN` (repository or organization scope) |
@@ -592,10 +596,10 @@ JaCoCo for coverage.
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.4.1"
+    id("org.springframework.boot") version "4.0.10"
     id("io.spring.dependency-management") version "1.1.7"
     jacoco
-    id("org.sonarqube") version "6.3.1.5724"
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 tasks.jacocoTestReport {
