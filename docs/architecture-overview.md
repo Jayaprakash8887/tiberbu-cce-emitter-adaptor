@@ -70,7 +70,7 @@ The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behi
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot (Spring Framework 7) | 4.0.x |
+| Framework | Spring Boot (Spring Framework 7) | 4.2.x |
 | Build tool | Gradle (Kotlin DSL) | 9.x |
 | HTTP server | Embedded Tomcat | (via Spring Boot) |
 | REST endpoints | Spring Web (`@RestController`) | |
