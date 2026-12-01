@@ -15,11 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.openphc.tiberbu.cce.emitter.cloudevents.EventIdGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.http.HttpEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -60,7 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * test itself triggered, not what earlier tests in the same class left behind.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class FullPipelineIntegrationTest {
 
     private static final String ALLOWED_FACILITY = "FAC-0001";
@@ -73,7 +71,7 @@ class FullPipelineIntegrationTest {
             new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restClient;
 
     @DynamicPropertySource
     static void collectorProperties(DynamicPropertyRegistry registry) {
@@ -140,7 +138,7 @@ class FullPipelineIntegrationTest {
     private ResponseEntity<String> postInbound(String body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        return restTemplate.postForEntity("/inbound", new HttpEntity<>(body, headers), String.class);
+        return HttpCalls.post(restClient, "/inbound", body, headers);
     }
 
     private static JsonNode json(String body) {
@@ -394,7 +392,7 @@ class FullPipelineIntegrationTest {
                     .isEqualTo("Event skipped by facility filter: facilityId='" + BLOCKED_FACILITY + "' source='tiberbu'");
             collectorMock.verify(0, postRequestedFor(urlEqualTo("/v1/events")));
 
-            String metrics = restTemplate.getForEntity("/actuator/prometheus", String.class).getBody();
+            String metrics = HttpCalls.get(restClient, "/actuator/prometheus").getBody();
             assertThat(metrics)
                     .contains("tiberbu_cce_emitter_entries_filtered_total")
                     .contains("facility=\"" + BLOCKED_FACILITY + "\"")
@@ -509,7 +507,7 @@ class FullPipelineIntegrationTest {
         @Test
         @DisplayName("GET /inbound answers 405 METHOD_NOT_ALLOWED")
         void getOnInboundReturnsFourOhFive() {
-            ResponseEntity<String> response = restTemplate.exchange("/inbound", HttpMethod.GET, null, String.class);
+            ResponseEntity<String> response = HttpCalls.get(restClient, "/inbound");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
             assertThat(json(response.getBody()).path("error").path("code").asString()).isEqualTo("METHOD_NOT_ALLOWED");

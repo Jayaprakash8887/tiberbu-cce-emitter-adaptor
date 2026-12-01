@@ -84,7 +84,7 @@ tiberbu-cce-emitter-adaptor/
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "4.0.10"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("jacoco")
     id("org.sonarqube") version "7.6.0.18749"
@@ -596,7 +596,7 @@ JaCoCo for coverage.
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "4.0.10"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     jacoco
     id("org.sonarqube") version "7.6.0.18749"

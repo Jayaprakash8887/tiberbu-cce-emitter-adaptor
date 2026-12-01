@@ -9,9 +9,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.http.HttpEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -52,23 +51,23 @@ class CollectorAuthModePipelineIntegrationTest {
                  ]}}""".formatted(resourceId, resourceId, resourceId);
     }
 
-    private static ResponseEntity<String> postInbound(TestRestTemplate restTemplate, String body) {
+    private static ResponseEntity<String> postInbound(RestTestClient restClient, String body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        return restTemplate.postForEntity("/inbound", new HttpEntity<>(body, headers), String.class);
+        return HttpCalls.post(restClient, "/inbound", body, headers);
     }
 
     @Nested
     @DisplayName("static token configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     class StaticToken {
 
         private static final WireMockServer collectorMock =
                 new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restClient;
 
         @DynamicPropertySource
         static void properties(DynamicPropertyRegistry registry) {
@@ -89,7 +88,7 @@ class CollectorAuthModePipelineIntegrationTest {
             collectorMock.stubFor(post(urlEqualTo("/v1/events"))
                     .willReturn(aResponse().withStatus(202).withHeader("Content-Type", "application/json").withBody(ACCEPTED_BODY)));
 
-            ResponseEntity<String> response = postInbound(restTemplate, consentBundle("VCR-AUTH-STATIC-001"));
+            ResponseEntity<String> response = postInbound(restClient, consentBundle("VCR-AUTH-STATIC-001"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             collectorMock.verify(postRequestedFor(urlEqualTo("/v1/events"))
@@ -100,14 +99,14 @@ class CollectorAuthModePipelineIntegrationTest {
     @Nested
     @DisplayName("neither auth mode configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     class NoAuth {
 
         private static final WireMockServer collectorMock =
                 new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restClient;
 
         @DynamicPropertySource
         static void properties(DynamicPropertyRegistry registry) {
@@ -130,7 +129,7 @@ class CollectorAuthModePipelineIntegrationTest {
             collectorMock.stubFor(post(urlEqualTo("/v1/events"))
                     .willReturn(aResponse().withStatus(202).withHeader("Content-Type", "application/json").withBody(ACCEPTED_BODY)));
 
-            ResponseEntity<String> response = postInbound(restTemplate, consentBundle("VCR-AUTH-NONE-001"));
+            ResponseEntity<String> response = postInbound(restClient, consentBundle("VCR-AUTH-NONE-001"));
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             collectorMock.verify(postRequestedFor(urlEqualTo("/v1/events")).withoutHeader("Authorization"));
@@ -140,14 +139,14 @@ class CollectorAuthModePipelineIntegrationTest {
     @Nested
     @DisplayName("OAuth2 configured")
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     class OAuth2 {
 
         private static final WireMockServer collectorMock =
                 new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restClient;
 
         @DynamicPropertySource
         static void properties(DynamicPropertyRegistry registry) {
@@ -185,7 +184,7 @@ class CollectorAuthModePipelineIntegrationTest {
                           "subject": {"reference": "Patient/KE-SHRP-AUTH-0002"}}}
                      ]}}""";
 
-            ResponseEntity<String> response = postInbound(restTemplate, multiEntryBundle);
+            ResponseEntity<String> response = postInbound(restClient, multiEntryBundle);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             collectorMock.verify(2, postRequestedFor(urlEqualTo("/v1/events"))

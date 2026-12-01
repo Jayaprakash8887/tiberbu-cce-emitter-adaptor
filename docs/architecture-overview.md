@@ -30,7 +30,7 @@ The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behi
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
 │        ★ tibERbu CCE Emitter Adaptor (this service) ★       │
-│             Spring Boot 4.0.x + HAPI FHIR 9.0.0             │
+│             Spring Boot 4.2.x + HAPI FHIR 9.0.0             │
 │                                                             │
 │ 1. Receive Bundle payload via POST /inbound                 │
 │ 2. Ignore any confirmed Patient entry                       │

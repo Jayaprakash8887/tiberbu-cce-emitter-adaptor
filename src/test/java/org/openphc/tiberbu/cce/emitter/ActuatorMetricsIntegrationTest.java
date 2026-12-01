@@ -13,9 +13,8 @@ import org.openphc.tiberbu.cce.emitter.service.CollectorForwardingService;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.http.HttpEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -54,7 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code InboundEventService}'s multi-entry failure policy.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class ActuatorMetricsIntegrationTest {
 
     private static final String PATIENT_ID = "KE-SHRP-170CDF0A-1363-4972-B36A";
@@ -65,7 +64,7 @@ class ActuatorMetricsIntegrationTest {
             new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restClient;
 
     @DynamicPropertySource
     static void collectorProperties(DynamicPropertyRegistry registry) {
@@ -155,8 +154,7 @@ class ActuatorMetricsIntegrationTest {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<String> inboundResponse = restTemplate.postForEntity(
-                "/inbound", new HttpEntity<>(bundleEnvelope(), headers), String.class);
+        ResponseEntity<String> inboundResponse = HttpCalls.post(restClient, "/inbound", bundleEnvelope(), headers);
 
         forwardingLogger.detachAppender(capturedLogEvents);
 
@@ -165,7 +163,7 @@ class ActuatorMetricsIntegrationTest {
         // multi-entry failure policy.
         assertThat(inboundResponse.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
 
-        ResponseEntity<String> prometheusResponse = restTemplate.getForEntity("/actuator/prometheus", String.class);
+        ResponseEntity<String> prometheusResponse = HttpCalls.get(restClient, "/actuator/prometheus");
         assertThat(prometheusResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         String metrics = prometheusResponse.getBody();
 
