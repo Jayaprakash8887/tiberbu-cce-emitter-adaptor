@@ -45,7 +45,7 @@ class CloudEventEnvelopeBuilderTest {
             OffsetDateTime.of(2026, 9, 1, 11, 55, 42, 118_000_000, ZoneOffset.UTC);
 
     private final CloudEventEnvelopeBuilder cloudEventEnvelopeBuilder =
-            new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builderWithJackson2Defaults().build(), productionRedactor());
+            new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builder().build(), productionRedactor());
 
     private SourceMetadata sourceMetadata() {
         return sourceMetadata("7f3c9b12-4d5e-4a6b-8c7d-9e0f1a2b3c4d");
@@ -125,7 +125,7 @@ class CloudEventEnvelopeBuilderTest {
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent",
                     sourceMetadata());
 
-            String serialized = JsonMapper.builderWithJackson2Defaults().build().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).doesNotContain("sourceeventid");
         }
@@ -139,7 +139,7 @@ class CloudEventEnvelopeBuilderTest {
             CloudEventDto cloudEvent = cloudEventEnvelopeBuilder.build(
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent", metadataWithNoFacilityName);
 
-            String serialized = JsonMapper.builderWithJackson2Defaults().build().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).doesNotContain("facilityname");
         }
@@ -151,7 +151,7 @@ class CloudEventEnvelopeBuilderTest {
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent",
                     sourceMetadata());
 
-            String serialized = JsonMapper.builderWithJackson2Defaults().build().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).contains(
                     "\"specversion\"", "\"datacontenttype\"", "\"facilityid\"", "\"facilityname\"", "\"correlationid\"");

@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class BundleEntryForwardingOrderTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
 
     private final BundleEntryForwardingOrder bundleEntryForwardingOrder =
             new BundleEntryForwardingOrder(

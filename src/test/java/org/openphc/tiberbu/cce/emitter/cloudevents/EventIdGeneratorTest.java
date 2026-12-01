@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class EventIdGeneratorTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
 
     private final EventIdGenerator eventIdGenerator = new EventIdGenerator();
 

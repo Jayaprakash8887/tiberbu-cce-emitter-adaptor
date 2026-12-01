@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ClinicalEventTimeExtractorTest {
 
-    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     private SimpleMeterRegistry meterRegistry;
     private ClinicalEventTimeExtractor extractor;
 

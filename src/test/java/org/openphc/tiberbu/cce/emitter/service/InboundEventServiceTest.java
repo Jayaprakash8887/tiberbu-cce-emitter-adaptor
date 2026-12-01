@@ -78,7 +78,7 @@ class InboundEventServiceTest {
     private CloudEventDto cloudEvent(String type) {
         return new CloudEventDto("1.0", "evt-" + type, "tiberbu", type, PATIENT_ID,
                 "2026-09-01T11:55:42.118Z", "application/fhir+json", "FAC-0001", null, null,
-                "corr-1", JsonMapper.builderWithJackson2Defaults().build().createObjectNode().put("resourceType", type));
+                "corr-1", JsonMapper.builder().build().createObjectNode().put("resourceType", type));
     }
 
     private CollectorResponse acceptedResponse() {
@@ -391,7 +391,7 @@ class InboundEventServiceTest {
     class ForwardingOrder {
 
         private CloudEventDto timedCloudEvent(String type, String timeField, String time) {
-            ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+            ObjectMapper objectMapper = JsonMapper.builder().build();
             ObjectNode resource = objectMapper.createObjectNode().put("resourceType", type);
             if ("period".equals(timeField)) {
                 resource.putObject("period").put("start", time);

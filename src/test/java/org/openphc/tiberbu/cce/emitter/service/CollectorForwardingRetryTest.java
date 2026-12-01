@@ -67,7 +67,7 @@ class CollectorForwardingRetryTest {
         ApplicationContextRunner runner = new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                 .withUserConfiguration(PropertiesConfig.class, RetryConfig.class, RestClientConfig.class)
-                .withBean(JsonMapper.class, () -> JsonMapper.builderWithJackson2Defaults().build())
+                .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(CollectorTokenService.class)
                 .withBean(CollectorForwardingService.class)
@@ -81,7 +81,7 @@ class CollectorForwardingRetryTest {
     }
 
     private CloudEventDto sampleEvent() {
-        JsonNode data = JsonMapper.builderWithJackson2Defaults().build().createObjectNode().put("resourceType", "Consent");
+        JsonNode data = JsonMapper.builder().build().createObjectNode().put("resourceType", "Consent");
         return new CloudEventDto("1.0", "evt-001", "tiberbu", "Consent",
                 "KE-SHRP-170CDF0A-1363-4972-B36A", "2026-09-01T11:55:42.118Z",
                 "application/fhir+json", "FAC-0001", null, null, "corr-1", data);
@@ -156,7 +156,7 @@ class CollectorForwardingRetryTest {
             ApplicationContextRunner runner = new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(PropertiesConfig.class, RetryConfig.class, RestClientConfig.class)
-                    .withBean(JsonMapper.class, () -> JsonMapper.builderWithJackson2Defaults().build())
+                    .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
                     .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                     .withBean(CollectorTokenService.class)
                     .withBean(CollectorForwardingService.class)

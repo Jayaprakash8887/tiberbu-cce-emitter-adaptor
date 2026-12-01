@@ -54,10 +54,10 @@ public class EventIdGenerator {
      * gives the same bytes whatever key order the sender used. Array order is
      * kept: in FHIR it is meaningful.
      *
-     * <p>Built with Jackson 2's defaults, so the bytes (and so the event ids) are
-     * the same as before the move to Jackson 3.
+     * <p>Uses Jackson 3's defaults. The keys are sorted here anyway, and the
+     * text is built as a String, so the ids are the same as with Jackson 2.
      */
-    private static final ObjectMapper CANONICAL_JSON_WRITER = JsonMapper.builderWithJackson2Defaults()
+    private static final ObjectMapper CANONICAL_JSON_WRITER = JsonMapper.builder()
             .enable(JsonNodeFeature.WRITE_PROPERTIES_SORTED)
             .build();
 

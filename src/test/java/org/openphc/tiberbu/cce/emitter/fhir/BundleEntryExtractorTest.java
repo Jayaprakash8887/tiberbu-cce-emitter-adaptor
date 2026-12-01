@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  */
 class BundleEntryExtractorTest {
 
-    private final BundleEntryExtractor bundleEntryExtractor = new BundleEntryExtractor(JsonMapper.builderWithJackson2Defaults().build());
+    private final BundleEntryExtractor bundleEntryExtractor = new BundleEntryExtractor(JsonMapper.builder().build());
 
     private static final String PATIENT_ENTRY = """
             {

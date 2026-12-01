@@ -64,7 +64,7 @@ class FullPipelineIntegrationTest {
     private static final String ALLOWED_FACILITY = "FAC-0001";
     private static final String BLOCKED_FACILITY = "FAC-BLOCKED";
     private static final String STATIC_TOKEN = "integration-test-token";
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
     private static final EventIdGenerator EVENT_ID_GENERATOR = new EventIdGenerator();
 
     private static final WireMockServer collectorMock =

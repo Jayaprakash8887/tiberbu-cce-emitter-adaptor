@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TiberbuPayloadRedactionTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
     private static final String FACILITY = "KE-SHRF-F75DBB8A-E36C-44DE-95F4";
 
     private final ClinicalDataRedactor redactor =

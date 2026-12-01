@@ -35,9 +35,13 @@ public class RestClientConfig {
      * {@code Authorization} header is sent at all.
      *
      * <p>JSON is read and written with the application's own {@link JsonMapper}
-     * (Spring Boot's, with Jackson 2's defaults). Without it, the client would use
-     * a plain Jackson 3 mapper, which sorts the CloudEvent's fields alphabetically
-     * — a change to the JSON the Collector receives.
+     * (Spring Boot's, with Jackson 3's defaults), so the client and the rest of
+     * the service write JSON the same way. Jackson 3's defaults mean:
+     * <ul>
+     *   <li>fields of a plain class are sorted A-Z; records such as the CloudEvent keep their order;</li>
+     *   <li>a {@code null} for a number or true/false field is rejected on read;</li>
+     *   <li>extra content after the JSON is rejected on read.</li>
+     * </ul>
      *
      * @param collectorProperties Collector target + timeout configuration
      * @param collectorTokenService resolves the Bearer token per request (OAuth2, static, or none)

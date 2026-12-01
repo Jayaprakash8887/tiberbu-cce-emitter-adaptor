@@ -56,13 +56,13 @@ class SourceAdaptorServiceTest {
 
     private SourceAdaptorService sourceAdaptorServiceWithAllowlist(String... allowedFacilityIds) {
         return new SourceAdaptorService(
-                new BundleEntryExtractor(JsonMapper.builderWithJackson2Defaults().build()),
+                new BundleEntryExtractor(JsonMapper.builder().build()),
                 new FhirResourceParser(FhirContext.forR4()),
                 new PatientIdExtractor(),
                 new FacilityIdExtractor(),
                 new FacilityFilter(FacilityFilterProperties.of(List.of(allowedFacilityIds)), new SimpleMeterRegistry()),
-                new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builderWithJackson2Defaults().build(), productionRedactor()),
-                JsonMapper.builderWithJackson2Defaults().build(),
+                new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builder().build(), productionRedactor()),
+                JsonMapper.builder().build(),
                 new EmitterProperties("tiberbu"));
     }
 
