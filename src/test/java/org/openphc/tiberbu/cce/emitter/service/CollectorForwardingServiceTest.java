@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
 /**
  * Covers {@link CollectorForwardingService}'s response and error mapping with
  * a mocked {@link RestClient} — per-call behaviour only. It deliberately does
- * NOT exercise Spring Retry itself (a Mockito-constructed service is a plain
+ * NOT exercise {@code @Retryable} itself (a Mockito-constructed service is a plain
  * object, not the AOP-proxied bean {@code @Retryable} requires) — actual
  * retry-count behaviour against a real Collector is covered separately by a
  * WireMock-backed test built on a real Spring context.

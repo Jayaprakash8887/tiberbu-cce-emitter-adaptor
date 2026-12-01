@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 /**
  * Verifies actual retry COUNT behaviour and Authorization header attachment
  * against a real WireMock-stubbed Collector, through a real Spring context
- * with {@code @EnableRetry} active.
+ * with {@code @EnableResilientMethods} active.
  *
  * <p><b>Why this can't be a plain Mockito unit test.</b> {@code @Retryable}
  * only retries through Spring's AOP proxy — a {@code CollectorForwardingService}

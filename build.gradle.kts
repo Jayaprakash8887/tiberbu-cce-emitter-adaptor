@@ -34,17 +34,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
-    // Spring Retry — Collector forwarding backoff (E9). Boot 4 no longer manages its version.
-    implementation("org.springframework.retry:spring-retry:2.0.13")
-    implementation("org.springframework:spring-aspects")
-
     // HAPI FHIR — R4 parsing of bundle entries
     implementation("ca.uhn.hapi.fhir:hapi-fhir-base:$hapiFhirVersion")
     implementation("ca.uhn.hapi.fhir:hapi-fhir-structures-r4:$hapiFhirVersion")
 
     // Observability
     implementation("io.micrometer:micrometer-registry-prometheus")
-    implementation("net.logstash.logback:logstash-logback-encoder:9.0")
 
     // Lombok
     compileOnly("org.projectlombok:lombok")

@@ -63,7 +63,7 @@ The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behi
 | **Single Source** | Serves tibERbu only; the emitted `source` attribute is fixed by `cce.emitter.source` |
 | **Idempotent Output** | The same resource content always produces the same CloudEvents `id` (UUID v5 of the SHA-256 of the whole resource), whatever bundle or `traceId` it arrives in — the Collector drops re-sends as duplicates |
 | **Fail-Fast** | Invalid payloads rejected immediately with descriptive errors |
-| **Retry with Backoff** | Collector forwarding uses Spring Retry with exponential backoff on 5xx/timeout |
+| **Retry with Backoff** | Collector forwarding uses Spring Framework's `@Retryable` with exponential backoff on 5xx/timeout |
 
 ## 4. Technology Stack
 
@@ -77,7 +77,7 @@ The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behi
 | HTTP client | Spring `RestClient` | (Spring Framework 7) |
 | FHIR library | HAPI FHIR | 9.0.0 |
 | JSON | Jackson 3, with Jackson 3's defaults (see the note below the table) | (via Spring Boot) |
-| Retry | Spring Retry (version pinned: Spring Boot 4 no longer manages it) | 2.0.x |
+| Retry | Spring Framework `@Retryable` (built in, no extra library) | 7.1.x |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
 | Configuration | `application.yml` + `@ConfigurationProperties` | |
 | Testing | JUnit 6, Spring Boot Test, WireMock | |
@@ -138,7 +138,7 @@ org.openphc.tiberbu.cce.emitter/
 ├── config/                                        # Spring configuration
 │   ├── FhirConfig.java                            #   @Bean FhirContext.forR4() singleton (IParser is created per call, not shared)
 │   ├── RestClientConfig.java                      #   @Bean RestClient for the CCE Collector
-│   ├── RetryConfig.java                           #   Spring Retry configuration
+│   ├── RetryConfig.java                           #   Turns on @Retryable (@EnableResilientMethods)
 │   ├── CollectorProperties.java                   #   @ConfigurationProperties for cce.collector.*
 │   ├── EmitterProperties.java                     #   @ConfigurationProperties for cce.emitter.* (source identity)
 │   └── EmitterStartupValidator.java               #   Fail-fast on missing cce.emitter.source; logs resolved config
@@ -381,9 +381,9 @@ Registered in `InboundEventService` and `CollectorForwardingService` via constru
 | Profile | Format | Description |
 |---------|--------|-------------|
 | `!prod` (default/dev) | Human-readable with MDC | `%d [%thread] %-5level %logger [correlationId] [source] [eventType] [subject] - %msg` |
-| `prod` | Pattern-based JSON | `{"timestamp":...,"level":...,"logger":...,"correlationId":...,"source":...,"eventType":...,"subject":...,"message":...}` |
+| `prod` | JSON, Logstash format | `{"@timestamp":...,"@version":"1","message":...,"logger_name":...,"thread_name":...,"level":...,"level_value":...,"correlationId":...,"source":...,"eventType":...,"subject":...}` |
 
-> Production JSON logging uses pattern-based layout — no extra dependencies (e.g., logback-contrib) required.
+> Production JSON logging uses Spring Boot's own `StructuredLogEncoder` (format `logstash`). No extra library is needed. Every MDC key becomes a top-level JSON key.
 
 ### Prometheus
 

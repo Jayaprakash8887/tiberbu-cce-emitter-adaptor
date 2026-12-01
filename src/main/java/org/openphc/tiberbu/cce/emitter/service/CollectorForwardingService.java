@@ -11,9 +11,7 @@ import org.openphc.tiberbu.cce.emitter.model.CollectorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Recover;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -33,6 +31,10 @@ import java.net.SocketTimeoutException;
  * problem with this specific event, retrying it would only fail the same way
  * again. A 5xx or a network failure (timeout, connection refused) throws
  * {@link CollectorForwardingException}, which IS retried.
+ *
+ * <p>When {@link #forward} gives up, it throws the last exception as it is.
+ * The caller then runs the matching {@code recover} method, which logs the
+ * outcome, counts it, and throws the exception the caller reports.
  */
 @Service
 public class CollectorForwardingService {
@@ -76,18 +78,24 @@ public class CollectorForwardingService {
      * cce.collector.retry.max-attempts}/{@code backoff-ms}, doubling each
      * retry.
      *
+     * <p>{@code max-attempts} counts every call, the first one included, so
+     * the number of retries is {@code max-attempts - 1}. The wait between
+     * calls never goes above 30 seconds (the cap spring-retry used).
+     *
      * @param cloudEvent the CloudEvent to forward
      * @return the Collector's parsed response
-     * @throws CollectorForwardingException once every retry attempt is exhausted (5xx/timeout)
-     * @throws CollectorClientException immediately, never retried (4xx)
+     * @throws CollectorForwardingException the last failure, once every retry attempt is used up
+     *         (5xx/timeout) — pass it to {@link #recover(CollectorForwardingException, CloudEventDto)}
+     * @throws CollectorClientException immediately, never retried (4xx) — pass it to
+     *         {@link #recover(CollectorClientException, CloudEventDto)}
      */
     @Retryable(
-            retryFor = CollectorForwardingException.class,
-            noRetryFor = CollectorClientException.class,
-            maxAttemptsExpression = "${cce.collector.retry.max-attempts:3}",
-            backoff = @Backoff(
-                    delayExpression = "${cce.collector.retry.backoff-ms:1000}",
-                    multiplier = 2.0))
+            includes = CollectorForwardingException.class,
+            excludes = CollectorClientException.class,
+            maxRetriesString = "#{${cce.collector.retry.max-attempts:3} - 1}",
+            delayString = "${cce.collector.retry.backoff-ms:1000}",
+            multiplier = 2.0,
+            maxDelay = 30_000)
     public CollectorResponse forward(CloudEventDto cloudEvent) {
         log.debug("Forwarding CloudEvent id={} to Collector at {}", cloudEvent.id(), eventsPath);
         return collectorLatencyTimer.record(() -> doForward(cloudEvent));
@@ -147,11 +155,10 @@ public class CollectorForwardingService {
     }
 
     /**
-     * Invoked once every retry attempt for {@link #forward} is exhausted.
+     * Called by the caller once every retry attempt for {@link #forward} is used up.
      * Always re-throws — this method exists to record the exhausted-retries
      * counter at exactly the point retrying gives up, not to recover a value.
      */
-    @Recover
     public CollectorResponse recover(CollectorForwardingException forwardingFailure, CloudEventDto cloudEvent) {
         log.error("All retry attempts exhausted for CloudEvent id={} — {}",
                 cloudEvent != null ? cloudEvent.id() : "unknown", forwardingFailure.getMessage());
@@ -161,13 +168,10 @@ public class CollectorForwardingService {
     }
 
     /**
-     * Spring Retry requires a {@code @Recover} method whose exception
-     * parameter type matches every checked/unchecked type the {@code
-     * @Retryable} method can throw when recovery might apply — this one just
+     * Called by the caller when {@link #forward} throws a 4xx. Logs it and
      * re-throws {@link CollectorClientException} unchanged, since it was
      * never retried in the first place and needs no special handling here.
      */
-    @Recover
     public CollectorResponse recover(CollectorClientException clientError, CloudEventDto cloudEvent) {
         log.warn("Non-retryable client error for CloudEvent id={} — {}",
                 cloudEvent != null ? cloudEvent.id() : "unknown", clientError.getMessage());

@@ -1,14 +1,14 @@
 package org.openphc.tiberbu.cce.emitter.config;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.retry.annotation.EnableRetry;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 
 /**
- * Enables Spring Retry's {@code @Retryable}/{@code @Recover} annotation
- * processing — required for {@code CollectorForwardingService}'s
- * exponential-backoff retry on transient Collector failures.
+ * Turns on Spring Framework's own {@code @Retryable} support. {@code
+ * CollectorForwardingService} uses it to retry a Collector call that failed
+ * for a passing reason (5xx, timeout), waiting longer before each new try.
  */
 @Configuration
-@EnableRetry
+@EnableResilientMethods
 public class RetryConfig {
 }

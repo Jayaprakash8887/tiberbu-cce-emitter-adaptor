@@ -118,17 +118,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
-    // Spring Retry — Collector forwarding backoff. Boot 4 no longer manages its version.
-    implementation("org.springframework.retry:spring-retry:2.0.13")
-    implementation("org.springframework:spring-aspects")
-
     // HAPI FHIR — R4 parsing of bundle entries
     implementation("ca.uhn.hapi.fhir:hapi-fhir-base:$hapiFhirVersion")
     implementation("ca.uhn.hapi.fhir:hapi-fhir-structures-r4:$hapiFhirVersion")
 
     // Observability
     implementation("io.micrometer:micrometer-registry-prometheus")
-    implementation("net.logstash.logback:logstash-logback-encoder:9.0")
 
     // Lombok
     compileOnly("org.projectlombok:lombok")
@@ -250,7 +245,7 @@ logging:
     console: "%d{ISO8601} [%thread] %-5level %logger{36} - correlationId=%X{correlationId} source=%X{source} eventType=%X{eventType} subject=%X{subject} - %msg%n"
 ```
 
-> **Note:** `logback-spring.xml` (added in E12) references this same `logging.pattern.console` property for the `!prod` profile via Spring Boot's `CONSOLE_LOG_PATTERN`, so the MDC fields above show up on every console line, populated only while forwarding an entry. The `prod` profile ignores this pattern entirely and emits single-line JSON instead (`net.logstash.logback.encoder.LogstashEncoder`, which includes every MDC key automatically) — see monitoring-alerting.md §5.1.
+> **Note:** `logback-spring.xml` (added in E12) references this same `logging.pattern.console` property for the `!prod` profile via Spring Boot's `CONSOLE_LOG_PATTERN`, so the MDC fields above show up on every console line, populated only while forwarding an entry. The `prod` profile ignores this pattern entirely and emits single-line JSON instead. Spring Boot's own `StructuredLogEncoder` writes it in Logstash format and includes every MDC key — see monitoring-alerting.md §5.1.
 
 ### application-dev.yml
 
@@ -546,7 +541,7 @@ Unit and slice tests (JUnit 6 + Mockito, `@WebMvcTest`, WireMock-backed service-
 tests via `ApplicationContextRunner`) live in `src/test/java/`, mirroring the main
 package structure — e.g. `CollectorForwardingRetryTest` (retry-count and outbound
 auth-header behavior against a real, WireMock-stubbed Collector, through a real Spring
-context with `@EnableRetry` active, but without a real HTTP server).
+context with `@EnableResilientMethods` active, but without a real HTTP server).
 
 ### Integration Tests
 

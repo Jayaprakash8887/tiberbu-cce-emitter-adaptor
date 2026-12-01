@@ -89,6 +89,16 @@ class InboundEventServiceTest {
         return new CollectorResponse(new CollectorResponse.DataPayload("evt-1", "duplicate", "corr-1", "2026-09-01T11:55:43Z"), null);
     }
 
+    /**
+     * The Collector call gives up with {@code failure}: {@code forward} throws it, and {@code recover}
+     * (which the service calls next) throws it on. The real {@code recover} wraps it first; that
+     * wrapping is covered by CollectorForwardingServiceTest and CollectorGiveUpIntegrationTest.
+     */
+    private void forwardingGivesUp(CloudEventDto cloudEvent, CollectorForwardingException failure) {
+        when(collectorForwardingService.forward(cloudEvent)).thenThrow(failure);
+        when(collectorForwardingService.recover(failure, cloudEvent)).thenThrow(failure);
+    }
+
     @Nested
     @DisplayName("no candidate entries")
     class NoCandidateEntries {
@@ -193,7 +203,7 @@ class InboundEventServiceTest {
             CloudEventDto cloudEvent = cloudEvent("Consent");
             CollectorForwardingException forwardingFailure = new CollectorForwardingException("Collector unreachable");
             when(sourceAdaptorService.processBundleEntries(any())).thenReturn(List.of(BundleEntryResult.readyToForward(1, cloudEvent)));
-            when(collectorForwardingService.forward(cloudEvent)).thenThrow(forwardingFailure);
+            forwardingGivesUp(cloudEvent, forwardingFailure);
 
             assertThatExceptionOfType(CollectorForwardingException.class)
                     .isThrownBy(() -> serviceUnderTest().process(sampleRequest()))
@@ -272,8 +282,7 @@ class InboundEventServiceTest {
         void mdcIsClearedEvenWhenForwardingThrows() {
             CloudEventDto cloudEvent = cloudEvent("Consent");
             when(sourceAdaptorService.processBundleEntries(any())).thenReturn(List.of(BundleEntryResult.readyToForward(1, cloudEvent)));
-            when(collectorForwardingService.forward(cloudEvent))
-                    .thenThrow(new CollectorForwardingException("Collector unreachable"));
+            forwardingGivesUp(cloudEvent, new CollectorForwardingException("Collector unreachable"));
 
             assertThatExceptionOfType(CollectorForwardingException.class)
                     .isThrownBy(() -> serviceUnderTest().process(sampleRequest()));
@@ -454,8 +463,8 @@ class InboundEventServiceTest {
             when(sourceAdaptorService.processBundleEntries(any())).thenReturn(List.of(
                     BundleEntryResult.readyToForward(1, earlierInBundle),
                     BundleEntryResult.readyToForward(2, laterInBundle)));
-            when(collectorForwardingService.forward(laterInBundle)).thenThrow(new CollectorForwardingException("entry 2 down"));
-            when(collectorForwardingService.forward(earlierInBundle)).thenThrow(new CollectorForwardingException("entry 1 down"));
+            forwardingGivesUp(laterInBundle, new CollectorForwardingException("entry 2 down"));
+            forwardingGivesUp(earlierInBundle, new CollectorForwardingException("entry 1 down"));
 
             assertThatExceptionOfType(CollectorForwardingException.class)
                     .isThrownBy(() -> serviceUnderTest().process(sampleRequest()))
