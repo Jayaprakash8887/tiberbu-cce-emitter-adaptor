@@ -1,0 +1,153 @@
+{
+  "capturedAt": "2026-10-23T11:00:17.946Z",
+  "patient": "KE-SHRP-B4495158-2C21-4FD1-8531",
+  "traceId": "877f6cdaaa",
+  "requestFile": "12-110017-MedicationRequest-active-877f6cdaaa.1-tiberbu-request.json",
+  "forwardedToCollector": [
+    {
+      "capturedAt": "2026-10-23T11:00:17.952Z",
+      "method": "POST",
+      "path": "/v1/events",
+      "cloudEvent": {
+        "specversion": "1.0",
+        "id": "4f69133a-5fd5-53ba-8d51-5179051959cd",
+        "source": "tiberbu",
+        "type": "MedicationRequest",
+        "subject": "KE-SHRP-B4495158-2C21-4FD1-8531",
+        "time": "2026-10-23T11:00:17.948158345Z",
+        "datacontenttype": "application/fhir+json",
+        "correlationid": "877f6cdaaa",
+        "data": {
+          "resourceType": "MedicationRequest",
+          "id": "6007ca338e7422c7",
+          "meta": {
+            "profile": [
+              "https://nshr-uat.sha.go.ke/fhir/StructureDefinition/erx-ke-medication-request"
+            ],
+            "security": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                "code": "N",
+                "display": "Normal"
+              }
+            ]
+          },
+          "identifier": [
+            {
+              "system": "https://nshr-uat.sha.go.ke/fhir/identifier/medication-request-id",
+              "value": "6007ca338e7422c7"
+            }
+          ],
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Prescription (active): Aceclofenac 100 mg/Chlorzoxazone 375 mg/Paracetamol 500 mg Oral Tablet. Dosage: 2, Oral, OD - Once daily, for 5 Day. Prescribed by CCE Test on 23 Oct 2026. Dispense: qty 5, valid from 23 Oct 2026 at 13:59.</p></div>"
+          },
+          "status": "active",
+          "intent": "order",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/medicationrequest-category",
+                  "code": "outpatient",
+                  "display": "Outpatient"
+                }
+              ]
+            }
+          ],
+          "medicationCodeableConcept": {
+            "coding": [
+              {
+                "system": "https://nshr-uat.sha.go.ke/fhir/CodeSystem/erx-generic-products-cs",
+                "code": "GE10775",
+                "display": "Aceclofenac 100 mg/Chlorzoxazone 375 mg/Paracetamol 500 mg Oral Tablet"
+              }
+            ],
+            "text": "Aceclofenac 100 mg/Chlorzoxazone 375 mg/Paracetamol 500 mg Oral Tablet"
+          },
+          "subject": {
+            "reference": "Patient/KE-SHRP-B4495158-2C21-4FD1-8531"
+          },
+          "encounter": {
+            "reference": "Encounter/c6e6f9efe339b594"
+          },
+          "authoredOn": "2026-10-23",
+          "dosageInstruction": [
+            {
+              "text": "(2) ACECLOFENAC/CHLORZOXAZONE/PARACETAMOL 100 MG/375 MG/500 MG OD - Once daily for 5 Day Oral - [Preferred - PARACE MR 100 MG/375 MG/500 MG ORAL TABLET]",
+              "timing": {
+                "repeat": {
+                  "frequency": 1,
+                  "period": 1,
+                  "periodUnit": "d",
+                  "boundsDuration": {
+                    "value": 5,
+                    "unit": "Day",
+                    "system": "http://unitsofmeasure.org",
+                    "code": "d"
+                  }
+                }
+              },
+              "route": {
+                "coding": [
+                  {
+                    "system": "https://nshr-uat.sha.go.ke/fhir/CodeSystem/erx-route-of-administration-cs",
+                    "code": "RT10025",
+                    "display": "Oral"
+                  }
+                ],
+                "text": "Oral"
+              },
+              "doseAndRate": [
+                {
+                  "doseQuantity": {
+                    "value": 2.0,
+                    "unit": "unit",
+                    "system": "http://snomed.info/sct",
+                    "code": "767525000"
+                  }
+                }
+              ]
+            }
+          ],
+          "requester": {
+            "reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B",
+            "display": "Dr THOMAS MWOGI SANG"
+          },
+          "dispenseRequest": {
+            "validityPeriod": {
+              "start": "2026-10-23T13:59:54.576077+03:00"
+            },
+            "expectedSupplyDuration": {
+              "value": 5,
+              "unit": "Day",
+              "system": "http://unitsofmeasure.org",
+              "code": "d"
+            },
+            "quantity": {
+              "value": 5,
+              "unit": "Unit"
+            }
+          },
+          "reasonReference": [
+            {
+              "reference": "Condition/01d427c54f7bfc40"
+            }
+          ]
+        }
+      },
+      "collectorResponse": {
+        "status": 202,
+        "body": {
+          "data": {
+            "eventId": "01a1686b-31a6-7381-bb58-508b3b97e5a8",
+            "cloudEventsId": "4f69133a-5fd5-53ba-8d51-5179051959cd",
+            "status": "accepted",
+            "correlationId": "877f6cdaaa",
+            "receivedAt": "2026-10-23T11:00:17.958080339Z"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+{
+  "capturedAt": "2026-10-23T10:50:35.474Z",
+  "patient": "KE-SHRP-B4495158-2C21-4FD1-8531",
+  "traceId": "8c9400054d",
+  "bundleEntries": [
+    "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B",
+    "PractitionerRole/KE-SHRPR-1F0D5853-2994-4BA4-935B",
+    "Patient/KE-SHRP-B4495158-2C21-4FD1-8531",
+    "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4",
+    "Location/KE-SHRF-F75DBB8A-E36C-44DE-95F4-location",
+    "Encounter/0af4768405af4ae0",
+    "Provenance/9dbb6410-94fe-4a20-a438-8179280fd476",
+    "EpisodeOfCare/a72ec0ca-2756-4587-9208-3b5316b4088a"
+  ],
+  "tiberbuRequest": {
+    "method": "POST",
+    "path": "/inbound",
+    "body": {
+      "meta": {
+        "resourceType": "Bundle",
+        "resourceId": "shr-v2-sp-9bdbc562fe3a1738",
+        "event": "upserted",
+        "source": "shr-mediator",
+        "timestamp": "2026-10-23 13:50:34.943000",
+        "traceId": "8c9400054d",
+        "bundleId": "shr-v2-sp-9bdbc562fe3a1738",
+        "agentId": "DHABP100008",
+        "version": "v1",
+        "callbackUrl": "https://hmis-uat.tiberbu.app/api/method/hmis.hmis.clinical.fhir.shr_callback.shr_callback"
+      },
+      "resource": {
+        "resourceType": "Bundle",
+        "type": "transaction",
+        "entry": [
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B"
+            },
+            "resource": {
+              "resourceType": "Practitioner",
+              "id": "KE-SHRPR-1F0D5853-2994-4BA4-935B",
+              "gender": "male",
+              "qualification": [
+                {
+                  "code": {
+                    "coding": [
+                      {
+                        "system": "http://terminology.hl7.org/CodeSystem/v2-0360",
+                        "code": "General Practice",
+                        "display": "General Practice"
+                      }
+                    ],
+                    "text": "General Practice"
+                  },
+                  "period": {
+                    "start": "2025-12-28",
+                    "end": "2026-12-31"
+                  }
+                }
+              ],
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "PractitionerRole/KE-SHRPR-1F0D5853-2994-4BA4-935B"
+            },
+            "resource": {
+              "resourceType": "PractitionerRole",
+              "id": "KE-SHRPR-1F0D5853-2994-4BA4-935B",
+              "active": true,
+              "period": {
+                "start": "2025-12-28",
+                "end": "2026-12-31"
+              },
+              "practitioner": {
+                "reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B"
+              },
+              "organization": {
+                "display": "KMPDC"
+              },
+              "code": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://snomed.info/sct",
+                      "code": "Non-Clinical Practice",
+                      "display": "Non-Clinical Practice"
+                    }
+                  ],
+                  "text": "Non-Clinical Practice"
+                }
+              ],
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Patient/KE-SHRP-B4495158-2C21-4FD1-8531"
+            },
+            "resource": {
+              "resourceType": "Patient",
+              "id": "KE-SHRP-B4495158-2C21-4FD1-8531",
+              "gender": "male",
+              "birthDate": "1983-03-15",
+              "deceasedBoolean": false,
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4"
+            },
+            "resource": {
+              "resourceType": "Organization",
+              "id": "KE-SHRF-F75DBB8A-E36C-44DE-95F4",
+              "name": "MBAGATHI COUNTY REFERRAL HOSPITAL",
+              "active": false,
+              "type": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                      "code": "HOSPITAL LEVEL 5",
+                      "display": "HOSPITAL LEVEL 5"
+                    }
+                  ],
+                  "text": "LEVEL 5"
+                }
+              ],
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Location/KE-SHRF-F75DBB8A-E36C-44DE-95F4-location"
+            },
+            "resource": {
+              "resourceType": "Location",
+              "id": "KE-SHRF-F75DBB8A-E36C-44DE-95F4-location",
+              "status": "inactive",
+              "type": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://terminology.hl7.org/CodeSystem/location-type",
+                      "code": "HOSPITAL LEVEL 5",
+                      "display": "HOSPITAL LEVEL 5"
+                    }
+                  ],
+                  "text": "LEVEL 5"
+                }
+              ],
+              "physicalType": {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/location-physical-type",
+                    "code": "bu",
+                    "display": "Building"
+                  }
+                ]
+              },
+              "managingOrganization": {
+                "reference": "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4"
+              },
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Encounter/0af4768405af4ae0"
+            },
+            "resource": {
+              "resourceType": "Encounter",
+              "id": "0af4768405af4ae0",
+              "meta": {
+                "profile": [
+                  "https://nshr-uat.sha.go.ke/fhir/StructureDefinition/erx-ke-encounter"
+                ],
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              },
+              "identifier": [
+                {
+                  "system": "https://nshr-uat.sha.go.ke/fhir/identifier/encounter-identifier",
+                  "value": "0af4768405af4ae0"
+                }
+              ],
+              "text": {
+                "status": "generated",
+                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Laboratory encounter (ambulatory), status: finished. Attended by Dr THOMAS MWOGI SANG. Facility: MBAGATHI COUNTY REFERRAL HOSPITAL. On 23 oct 2026.</p></div>"
+              },
+              "status": "finished",
+              "class": {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+                "code": "AMB",
+                "display": "ambulatory"
+              },
+              "type": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+                      "code": "AMB",
+                      "display": "ambulatory"
+                    },
+                    {
+                      "system": "http://snomed.info/sct",
+                      "code": "108252007",
+                      "display": "Laboratory procedure"
+                    }
+                  ],
+                  "text": "Laboratory"
+                }
+              ],
+              "subject": {
+                "reference": "Patient/KE-SHRP-B4495158-2C21-4FD1-8531"
+              },
+              "episodeOfCare": [
+                {
+                  "reference": "EpisodeOfCare/a72ec0ca-2756-4587-9208-3b5316b4088a"
+                }
+              ],
+              "participant": [
+                {
+                  "individual": {
+                    "reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B",
+                    "display": "Dr THOMAS MWOGI SANG"
+                  }
+                }
+              ],
+              "period": {
+                "start": "2026-10-23",
+                "end": "2026-10-23"
+              },
+              "serviceProvider": {
+                "reference": "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4",
+                "display": "MBAGATHI COUNTY REFERRAL HOSPITAL"
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "Provenance/9dbb6410-94fe-4a20-a438-8179280fd476"
+            },
+            "resource": {
+              "resourceType": "Provenance",
+              "id": "9dbb6410-94fe-4a20-a438-8179280fd476",
+              "target": [
+                {
+                  "reference": "Bundle/shr-v2-sp-9bdbc562fe3a1738"
+                },
+                {
+                  "reference": "Patient/KE-SHRP-B4495158-2C21-4FD1-8531"
+                },
+                {
+                  "reference": "Encounter/0af4768405af4ae0"
+                }
+              ],
+              "occurredDateTime": "2026-10-23T10:50:34Z",
+              "recorded": "2026-10-23T10:50:34Z",
+              "activity": {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-DataOperation",
+                    "code": "UPDATE",
+                    "display": "update"
+                  }
+                ]
+              },
+              "agent": [
+                {
+                  "type": {
+                    "coding": [
+                      {
+                        "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                        "code": "author",
+                        "display": "Author"
+                      }
+                    ]
+                  },
+                  "who": {
+                    "reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B"
+                  },
+                  "onBehalfOf": {
+                    "reference": "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4"
+                  }
+                }
+              ],
+              "entity": [
+                {
+                  "role": "source",
+                  "what": {
+                    "reference": "Bundle/shr-v2-sp-9bdbc562fe3a1738"
+                  }
+                }
+              ],
+              "signature": [
+                {
+                  "type": [
+                    {
+                      "system": "urn:iso-astm:E1762-95:2013",
+                      "code": "1.2.840.10065.1.12.1.15",
+                      "display": "Source Signature"
+                    }
+                  ],
+                  "when": "2026-10-23T10:50:34Z",
+                  "who": {
+                    "identifier": {
+                      "system": "http://hl7.org/fhir/source-system-agent",
+                      "value": "DHABP100008"
+                    }
+                  }
+                }
+              ],
+              "meta": {
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "url": "EpisodeOfCare/a72ec0ca-2756-4587-9208-3b5316b4088a"
+            },
+            "resource": {
+              "resourceType": "EpisodeOfCare",
+              "id": "a72ec0ca-2756-4587-9208-3b5316b4088a",
+              "meta": {
+                "profile": [
+                  "https://nshr-uat.sha.go.ke/fhir/StructureDefinition/ke-episode-of-care"
+                ],
+                "security": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
+                    "code": "N",
+                    "display": "Normal"
+                  }
+                ]
+              },
+              "text": {
+                "status": "generated",
+                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">EpisodeOfCare for patient visit a72ec0ca-2756-4587-9208-3b5316b4088a</div>"
+              },
+              "identifier": [
+                {
+                  "system": "https://nshr-uat.sha.go.ke/fhir/identifier/visit-id",
+                  "value": "a72ec0ca-2756-4587-9208-3b5316b4088a"
+                }
+              ],
+              "status": "active",
+              "type": [
+                {
+                  "coding": [
+                    {
+                      "system": "https://nshr-uat.sha.go.ke/fhir/CodeSystem/ke-episode-of-care-type-cs",
+                      "code": "general-opd",
+                      "display": "General Outpatient"
+                    }
+                  ]
+                }
+              ],
+              "patient": {
+                "reference": "Patient/KE-SHRP-B4495158-2C21-4FD1-8531"
+              },
+              "managingOrganization": {
+                "reference": "Organization/KE-SHRF-F75DBB8A-E36C-44DE-95F4"
+              },
+              "period": {
+                "start": "2026-10-23"
+              },
+              "careManager": {
+                "reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "adaptorResponse": {
+    "status": 202,
+    "body": {
+      "status": "processed",
+      "eventsForwarded": 2,
+      "events": [
+        {
+          "entryIndex": 0,
+          "type": "Practitioner",
+          "outcome": "failed",
+          "reason": "No patient reference found in Practitioner resource"
+        },
+        {
+          "entryIndex": 1,
+          "type": "PractitionerRole",
+          "outcome": "failed",
+          "reason": "No patient reference found in PractitionerRole resource"
+        },
+        {
+          "entryIndex": 3,
+          "type": "Organization",
+          "outcome": "failed",
+          "reason": "No patient reference found in Organization resource"
+        },
+        {
+          "entryIndex": 4,
+          "type": "Location",
+          "outcome": "failed",
+          "reason": "No patient reference found in Location resource"
+        },
+        {
+          "entryIndex": 5,
+          "eventId": "3dd6a723-cc61-5cb2-b02f-e48e6e222001",
+          "type": "Encounter",
+          "subject": "KE-SHRP-B4495158-2C21-4FD1-8531",
+          "outcome": "forwarded",
+          "collectorStatus": "accepted"
+        },
+        {
+          "entryIndex": 6,
+          "type": "Provenance",
+          "outcome": "failed",
+          "reason": "No patient reference found in Provenance resource"
+        },
+        {
+          "entryIndex": 7,
+          "eventId": "784fbccb-04eb-597c-a54e-78793163ccf5",
+          "type": "EpisodeOfCare",
+          "subject": "KE-SHRP-B4495158-2C21-4FD1-8531",
+          "outcome": "forwarded",
+          "collectorStatus": "duplicate"
+        }
+      ]
+    }
+  },
+  "forwardedFile": "10-105035-Encounter-finished-8c9400054d.2-forwarded-to-collector.json"
+}
