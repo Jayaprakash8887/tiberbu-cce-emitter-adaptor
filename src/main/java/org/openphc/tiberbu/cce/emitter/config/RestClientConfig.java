@@ -7,9 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 
@@ -34,9 +32,7 @@ public class RestClientConfig {
      * non-blank value — when neither auth mode is configured, no
      * {@code Authorization} header is sent at all.
      *
-     * <p>JSON is read and written with the application's own {@link JsonMapper}
-     * (Spring Boot's, with Jackson 3's defaults), so the client and the rest of
-     * the service write JSON the same way. Jackson 3's defaults mean:
+     * <p>JSON is read and written with Jackson 3's defaults:
      * <ul>
      *   <li>fields of a plain class are sorted A-Z; records such as the CloudEvent keep their order;</li>
      *   <li>a {@code null} for a number or true/false field is rejected on read;</li>
@@ -45,15 +41,13 @@ public class RestClientConfig {
      *
      * @param collectorProperties Collector target + timeout configuration
      * @param collectorTokenService resolves the Bearer token per request (OAuth2, static, or none)
-     * @param jsonMapper the application's JSON mapper
      * @return the configured {@link RestClient}, qualified {@code "collectorRestClient"}
      */
     @Bean
     @Qualifier("collectorRestClient")
     public RestClient collectorRestClient(
             CollectorProperties collectorProperties,
-            CollectorTokenService collectorTokenService,
-            JsonMapper jsonMapper) {
+            CollectorTokenService collectorTokenService) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(collectorProperties.timeout()));
         requestFactory.setReadTimeout(Duration.ofMillis(collectorProperties.timeout()));
@@ -66,7 +60,7 @@ public class RestClientConfig {
             return execution.execute(request, body);
         };
 
-        return newBuilder(jsonMapper)
+        return RestClient.builder()
                 .baseUrl(collectorProperties.url())
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(requestFactory)
@@ -74,15 +68,4 @@ public class RestClientConfig {
                 .build();
     }
 
-    /**
-     * A builder whose JSON converter is the application's mapper, with the standard converters kept.
-     *
-     * <p>{@code registerDefaults()} keeps the String, byte[] and other standard converters. Without it
-     * the JSON converter is the only one, and a String body would be sent double-encoded.
-     */
-    static RestClient.Builder newBuilder(JsonMapper jsonMapper) {
-        return RestClient.builder()
-                .configureMessageConverters(converters -> converters.registerDefaults()
-                        .withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)));
-    }
 }
