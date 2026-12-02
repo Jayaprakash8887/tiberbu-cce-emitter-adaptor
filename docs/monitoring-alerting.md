@@ -235,10 +235,14 @@ groups:
 
 ### 5.1 Production Log Format
 
-Production profile outputs structured JSON to stdout:
+The `prod` profile writes one JSON line per event to stdout. Spring Boot's `StructuredLogEncoder` writes it in Logstash format. In logs from this format:
+
+- the time is in `@timestamp`, the logger in `logger_name`, the thread in `thread_name`;
+- every MDC key is its own top-level key;
+- an error's stack trace is in `stack_trace`.
 
 ```json
-{"timestamp":"2026-09-01T11:55:42.118Z","level":"INFO","logger":"org.openphc.tiberbu.cce.emitter.service.InboundEventService","thread":"http-nio-8080-exec-1","correlationId":"7f3c9b12-4d5e-4a6b-8c7d-9e0f1a2b3c4d","source":"tiberbu","eventType":"Consent","subject":"KE-SHRP-170CDF0A-1363-4972-B36A","message":"Event forwarded to Collector"}
+{"@timestamp":"2026-09-01T14:55:42.118+03:00","@version":"1","message":"Event forwarded to Collector","logger_name":"org.openphc.tiberbu.cce.emitter.service.InboundEventService","thread_name":"http-nio-8080-exec-1","level":"INFO","level_value":20000,"correlationId":"7f3c9b12-4d5e-4a6b-8c7d-9e0f1a2b3c4d","source":"tiberbu","eventType":"Consent","subject":"KE-SHRP-170CDF0A-1363-4972-B36A"}
 ```
 
 ### 5.2 Key Log Queries

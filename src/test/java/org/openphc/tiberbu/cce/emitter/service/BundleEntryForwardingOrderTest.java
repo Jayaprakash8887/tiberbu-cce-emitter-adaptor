@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class BundleEntryForwardingOrderTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
 
     private final BundleEntryForwardingOrder bundleEntryForwardingOrder =
             new BundleEntryForwardingOrder(
@@ -30,7 +31,7 @@ class BundleEntryForwardingOrderTest {
         try {
             JsonNode resource = OBJECT_MAPPER.readTree(resourceJson);
             CloudEventDto cloudEvent = new CloudEventDto("1.0", "evt-" + bundleEntryIndex, "tiberbu",
-                    resource.path("resourceType").asText(), "KE-SHRP-B4495158-2C21-4FD1-8531",
+                    resource.path("resourceType").asString(), "KE-SHRP-B4495158-2C21-4FD1-8531",
                     "2026-10-08T10:56:47Z", "application/fhir+json", null, null, null, "trace-001", resource);
             return BundleEntryResult.readyToForward(bundleEntryIndex, cloudEvent);
         } catch (Exception invalidTestJson) {

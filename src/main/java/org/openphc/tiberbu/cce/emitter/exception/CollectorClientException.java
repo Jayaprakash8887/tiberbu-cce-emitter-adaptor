@@ -4,7 +4,7 @@ package org.openphc.tiberbu.cce.emitter.exception;
  * Thrown when the CCE Collector rejects a forwarded event with a 4xx status —
  * a client error on our side (bad payload, validation failure), never a
  * transient condition. Explicitly excluded from retry: {@code
- * @Retryable(noRetryFor = CollectorClientException.class)} on {@code
+ * @Retryable(excludes = CollectorClientException.class)} on {@code
  * CollectorForwardingService.forward}.
  *
  * <p>Mapped to the Collector's own status code (default {@code 400}), error

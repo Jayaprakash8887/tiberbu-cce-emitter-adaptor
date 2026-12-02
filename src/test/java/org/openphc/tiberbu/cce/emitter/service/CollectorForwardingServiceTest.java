@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,7 @@ import static org.mockito.Mockito.when;
 /**
  * Covers {@link CollectorForwardingService}'s response and error mapping with
  * a mocked {@link RestClient} — per-call behaviour only. It deliberately does
- * NOT exercise Spring Retry itself (a Mockito-constructed service is a plain
+ * NOT exercise {@code @Retryable} itself (a Mockito-constructed service is a plain
  * object, not the AOP-proxied bean {@code @Retryable} requires) — actual
  * retry-count behaviour against a real Collector is covered separately by a
  * WireMock-backed test built on a real Spring context.
@@ -77,7 +78,7 @@ class CollectorForwardingServiceTest {
     }
 
     private CloudEventDto sampleEvent() {
-        JsonNode data = new ObjectMapper().createObjectNode().put("resourceType", "Consent");
+        JsonNode data = JsonMapper.builder().build().createObjectNode().put("resourceType", "Consent");
         return new CloudEventDto("1.0", "evt-001", "tiberbu", "Consent",
                 "KE-SHRP-170CDF0A-1363-4972-B36A", "2026-09-01T11:55:42.118Z",
                 "application/fhir+json", "FAC-0001", null, null, "corr-1", data);
@@ -179,7 +180,7 @@ class CollectorForwardingServiceTest {
         void status422ThrowsCollectorClientExceptionWithTheStatusCode() {
             stubRestClientChain();
             when(requestBodySpec.retrieve()).thenThrow(HttpClientErrorException.create(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable", HttpHeaders.EMPTY,
+                    HttpStatus.UNPROCESSABLE_CONTENT, "Unprocessable", HttpHeaders.EMPTY,
                     "{}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8));
 
             assertThatThrownBy(() -> collectorForwardingService.forward(sampleEvent()))

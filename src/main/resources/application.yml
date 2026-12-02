@@ -140,7 +140,8 @@ management:
       probes:
         enabled: true
     prometheus:
-      enabled: true
+      # "enabled: true" before Spring Boot 4; "access" replaced it (same meaning).
+      access: unrestricted
   health:
     livenessState:
       enabled: true

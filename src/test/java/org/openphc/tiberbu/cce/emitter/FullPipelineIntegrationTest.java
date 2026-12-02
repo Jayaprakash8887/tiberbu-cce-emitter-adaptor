@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
@@ -14,10 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.openphc.tiberbu.cce.emitter.cloudevents.EventIdGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -58,19 +58,20 @@ import static org.assertj.core.api.Assertions.assertThat;
  * test itself triggered, not what earlier tests in the same class left behind.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
 class FullPipelineIntegrationTest {
 
     private static final String ALLOWED_FACILITY = "FAC-0001";
     private static final String BLOCKED_FACILITY = "FAC-BLOCKED";
     private static final String STATIC_TOKEN = "integration-test-token";
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
     private static final EventIdGenerator EVENT_ID_GENERATOR = new EventIdGenerator();
 
     private static final WireMockServer collectorMock =
             new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restClient;
 
     @DynamicPropertySource
     static void collectorProperties(DynamicPropertyRegistry registry) {
@@ -137,15 +138,12 @@ class FullPipelineIntegrationTest {
     private ResponseEntity<String> postInbound(String body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        return restTemplate.postForEntity("/inbound", new HttpEntity<>(body, headers), String.class);
+        return HttpCalls.post(restClient, "/inbound", body, headers);
     }
 
     private static JsonNode json(String body) {
-        try {
-            return OBJECT_MAPPER.readTree(body);
-        } catch (IOException malformedJson) {
-            throw new UncheckedIOException(malformedJson);
-        }
+        // Jackson 3 throws the unchecked JacksonException for malformed JSON.
+        return OBJECT_MAPPER.readTree(body);
     }
 
     /** The single CloudEvent body actually POSTed to the Collector for the entry whose {@code resource.id} is {@code resourceId}. */
@@ -153,7 +151,7 @@ class FullPipelineIntegrationTest {
         List<ServeEvent> matches = collectorMock.getAllServeEvents(); // most-recent-first
         for (ServeEvent serveEvent : matches) {
             JsonNode body = json(serveEvent.getRequest().getBodyAsString());
-            if (resourceId.equals(body.path("data").path("id").asText(null))) {
+            if (resourceId.equals(body.path("data").path("id").asString(null))) {
                 return body;
             }
         }
@@ -164,7 +162,7 @@ class FullPipelineIntegrationTest {
     private static String expectedEventId(String fixtureName, String resourceId) {
         for (JsonNode bundleEntry : json(loadFixture(fixtureName)).path("resource").path("entry")) {
             JsonNode resource = bundleEntry.path("resource");
-            if (resourceId.equals(resource.path("id").asText(null))) {
+            if (resourceId.equals(resource.path("id").asString(null))) {
                 return EVENT_ID_GENERATOR.generate(resource);
             }
         }
@@ -182,34 +180,34 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("status").asText()).isEqualTo("processed");
+            assertThat(body.path("status").asString()).isEqualTo("processed");
             assertThat(body.path("eventsForwarded").asInt()).isEqualTo(1);
             assertThat(body.path("events")).hasSize(1);
             JsonNode event = body.path("events").get(0);
             assertThat(event.path("entryIndex").asInt()).isEqualTo(1);
-            assertThat(event.path("type").asText()).isEqualTo("Consent");
-            assertThat(event.path("subject").asText()).isEqualTo("KE-SHRP-170CDF0A-1363-4972-B36A");
-            assertThat(event.path("outcome").asText()).isEqualTo("forwarded");
-            assertThat(event.path("collectorStatus").asText()).isEqualTo("accepted");
+            assertThat(event.path("type").asString()).isEqualTo("Consent");
+            assertThat(event.path("subject").asString()).isEqualTo("KE-SHRP-170CDF0A-1363-4972-B36A");
+            assertThat(event.path("outcome").asString()).isEqualTo("forwarded");
+            assertThat(event.path("collectorStatus").asString()).isEqualTo("accepted");
 
             String expectedEventId = expectedEventId("consent-bundle.json", "VCR-20260901-57098420");
-            assertThat(event.path("eventId").asText()).isEqualTo(expectedEventId);
+            assertThat(event.path("eventId").asString()).isEqualTo(expectedEventId);
 
             collectorMock.verify(1, postRequestedFor(urlEqualTo("/v1/events"))
                     .withRequestBody(matchingJsonPath("$.data.id", equalTo("VCR-20260901-57098420"))));
 
             JsonNode cloudEvent = collectorRequestBodyFor("VCR-20260901-57098420");
-            assertThat(cloudEvent.path("specversion").asText()).isEqualTo("1.0");
-            assertThat(cloudEvent.path("id").asText()).isEqualTo(expectedEventId);
-            assertThat(cloudEvent.path("source").asText()).isEqualTo("tiberbu");
-            assertThat(cloudEvent.path("type").asText()).isEqualTo("Consent");
-            assertThat(cloudEvent.path("subject").asText()).isEqualTo("KE-SHRP-170CDF0A-1363-4972-B36A");
-            assertThat(cloudEvent.path("facilityid").asText()).isEqualTo(ALLOWED_FACILITY);
-            assertThat(cloudEvent.path("facilityname").asText()).isEqualTo("Kamiriithu Health Centre");
-            assertThat(cloudEvent.path("datacontenttype").asText()).isEqualTo("application/fhir+json");
+            assertThat(cloudEvent.path("specversion").asString()).isEqualTo("1.0");
+            assertThat(cloudEvent.path("id").asString()).isEqualTo(expectedEventId);
+            assertThat(cloudEvent.path("source").asString()).isEqualTo("tiberbu");
+            assertThat(cloudEvent.path("type").asString()).isEqualTo("Consent");
+            assertThat(cloudEvent.path("subject").asString()).isEqualTo("KE-SHRP-170CDF0A-1363-4972-B36A");
+            assertThat(cloudEvent.path("facilityid").asString()).isEqualTo(ALLOWED_FACILITY);
+            assertThat(cloudEvent.path("facilityname").asString()).isEqualTo("Kamiriithu Health Centre");
+            assertThat(cloudEvent.path("datacontenttype").asString()).isEqualTo("application/fhir+json");
             assertThat(cloudEvent.has("sourceeventid")).as("sourceeventid is omitted, never null").isFalse();
-            assertThat(cloudEvent.path("correlationid").asText()).isEqualTo("ef1cb56375");
-            assertThat(cloudEvent.path("data").path("resourceType").asText()).isEqualTo("Consent");
+            assertThat(cloudEvent.path("correlationid").asString()).isEqualTo("ef1cb56375");
+            assertThat(cloudEvent.path("data").path("resourceType").asString()).isEqualTo("Consent");
         }
 
         @Test
@@ -217,8 +215,8 @@ class FullPipelineIntegrationTest {
         void correlationidIsTheEnvelopeTraceId() {
             postInbound(loadFixture("multi-entry-bundle.json"));
 
-            assertThat(collectorRequestBodyFor("VCR-MULTI-0001").path("correlationid").asText()).isEqualTo("trace-multi-0001");
-            assertThat(collectorRequestBodyFor("OBS-MULTI-0001").path("correlationid").asText()).isEqualTo("trace-multi-0001");
+            assertThat(collectorRequestBodyFor("VCR-MULTI-0001").path("correlationid").asString()).isEqualTo("trace-multi-0001");
+            assertThat(collectorRequestBodyFor("OBS-MULTI-0001").path("correlationid").asString()).isEqualTo("trace-multi-0001");
         }
 
         @Test
@@ -234,14 +232,14 @@ class FullPipelineIntegrationTest {
             JsonNode firstEvent = body.path("events").get(0);
             JsonNode secondEvent = body.path("events").get(1);
             assertThat(firstEvent.path("entryIndex").asInt()).isEqualTo(1);
-            assertThat(firstEvent.path("type").asText()).isEqualTo("Consent");
+            assertThat(firstEvent.path("type").asString()).isEqualTo("Consent");
             assertThat(secondEvent.path("entryIndex").asInt()).isEqualTo(2);
-            assertThat(secondEvent.path("type").asText()).isEqualTo("Observation");
+            assertThat(secondEvent.path("type").asString()).isEqualTo("Observation");
 
             String expectedConsentId = expectedEventId("multi-entry-bundle.json", "VCR-MULTI-0001");
             String expectedObservationId = expectedEventId("multi-entry-bundle.json", "OBS-MULTI-0001");
-            assertThat(firstEvent.path("eventId").asText()).isEqualTo(expectedConsentId);
-            assertThat(secondEvent.path("eventId").asText()).isEqualTo(expectedObservationId);
+            assertThat(firstEvent.path("eventId").asString()).isEqualTo(expectedConsentId);
+            assertThat(secondEvent.path("eventId").asString()).isEqualTo(expectedObservationId);
             assertThat(expectedConsentId).isNotEqualTo(expectedObservationId);
 
             collectorMock.verify(2, postRequestedFor(urlEqualTo("/v1/events")));
@@ -272,19 +270,19 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("status").asText()).isEqualTo("processed");
+            assertThat(body.path("status").asString()).isEqualTo("processed");
             assertThat(body.path("eventsForwarded").asInt()).isEqualTo(1);
             assertThat(body.path("events")).hasSize(2);
 
             JsonNode forwardedEvent = body.path("events").get(0);
             assertThat(forwardedEvent.path("entryIndex").asInt()).isEqualTo(1);
-            assertThat(forwardedEvent.path("outcome").asText()).isEqualTo("forwarded");
+            assertThat(forwardedEvent.path("outcome").asString()).isEqualTo("forwarded");
 
             JsonNode failedEvent = body.path("events").get(1);
             assertThat(failedEvent.path("entryIndex").asInt()).isEqualTo(2);
-            assertThat(failedEvent.path("type").asText()).isEqualTo("Observation");
-            assertThat(failedEvent.path("outcome").asText()).isEqualTo("failed");
-            assertThat(failedEvent.path("reason").asText()).isEqualTo("No patient reference found in Observation resource");
+            assertThat(failedEvent.path("type").asString()).isEqualTo("Observation");
+            assertThat(failedEvent.path("outcome").asString()).isEqualTo("failed");
+            assertThat(failedEvent.path("reason").asString()).isEqualTo("No patient reference found in Observation resource");
             assertThat(failedEvent.has("eventId")).as("eventId omitted, not null, for a failed entry").isFalse();
             assertThat(failedEvent.has("subject")).as("subject omitted, not null, for a failed entry").isFalse();
             assertThat(failedEvent.has("collectorStatus")).as("collectorStatus omitted, not null, for a failed entry").isFalse();
@@ -302,8 +300,8 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("status").asText()).isEqualTo("ignored");
-            assertThat(body.path("message").asText()).isEqualTo("Non-processable payload");
+            assertThat(body.path("status").asString()).isEqualTo("ignored");
+            assertThat(body.path("message").asString()).isEqualTo("Non-processable payload");
             collectorMock.verify(0, postRequestedFor(urlEqualTo("/v1/events")));
         }
 
@@ -386,15 +384,15 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("status").asText()).isEqualTo("skipped");
+            assertThat(body.path("status").asString()).isEqualTo("skipped");
             assertThat(body.path("eventsForwarded").asInt()).isZero();
             JsonNode event = body.path("events").get(0);
-            assertThat(event.path("outcome").asText()).isEqualTo("skipped");
-            assertThat(event.path("reason").asText())
+            assertThat(event.path("outcome").asString()).isEqualTo("skipped");
+            assertThat(event.path("reason").asString())
                     .isEqualTo("Event skipped by facility filter: facilityId='" + BLOCKED_FACILITY + "' source='tiberbu'");
             collectorMock.verify(0, postRequestedFor(urlEqualTo("/v1/events")));
 
-            String metrics = restTemplate.getForEntity("/actuator/prometheus", String.class).getBody();
+            String metrics = HttpCalls.get(restClient, "/actuator/prometheus").getBody();
             assertThat(metrics)
                     .contains("tiberbu_cce_emitter_entries_filtered_total")
                     .contains("facility=\"" + BLOCKED_FACILITY + "\"")
@@ -417,7 +415,7 @@ class FullPipelineIntegrationTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             JsonNode body = json(response.getBody());
             assertThat(body.path("eventsForwarded").asInt()).isEqualTo(1);
-            assertThat(body.path("events").get(0).path("outcome").asText()).isEqualTo("forwarded");
+            assertThat(body.path("events").get(0).path("outcome").asString()).isEqualTo("forwarded");
             collectorMock.verify(1, postRequestedFor(urlEqualTo("/v1/events"))
                     .withRequestBody(matchingJsonPath("$.data.id", equalTo("OBS-NOFAC-001"))));
         }
@@ -436,8 +434,8 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("error").path("code").asText()).isEqualTo("COLLECTOR_CLIENT_ERROR");
-            assertThat(body.path("error").path("message").asText()).contains("Collector returned 400");
+            assertThat(body.path("error").path("code").asString()).isEqualTo("COLLECTOR_CLIENT_ERROR");
+            assertThat(body.path("error").path("message").asString()).contains("Collector returned 400");
             assertThat(body.has("timestamp")).isTrue();
         }
 
@@ -450,7 +448,7 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("error").path("code").asText()).isEqualTo("COLLECTOR_FORWARDING_ERROR");
+            assertThat(body.path("error").path("code").asString()).isEqualTo("COLLECTOR_FORWARDING_ERROR");
             collectorMock.verify(3, postRequestedFor(urlEqualTo("/v1/events"))
                     .withRequestBody(matchingJsonPath("$.data.id", equalTo("VCR-500-001"))));
         }
@@ -464,8 +462,8 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             JsonNode event = json(response.getBody()).path("events").get(0);
-            assertThat(event.path("outcome").asText()).isEqualTo("forwarded");
-            assertThat(event.path("collectorStatus").asText()).isEqualTo("duplicate");
+            assertThat(event.path("outcome").asString()).isEqualTo("forwarded");
+            assertThat(event.path("collectorStatus").asString()).isEqualTo("duplicate");
         }
 
         @Test
@@ -482,8 +480,8 @@ class FullPipelineIntegrationTest {
 
             ResponseEntity<String> response = postInbound(requestBody);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-            assertThat(json(response.getBody()).path("error").path("code").asText()).isEqualTo("FHIR_MAPPING_ERROR");
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+            assertThat(json(response.getBody()).path("error").path("code").asString()).isEqualTo("FHIR_MAPPING_ERROR");
             collectorMock.verify(0, postRequestedFor(urlEqualTo("/v1/events")));
         }
 
@@ -501,18 +499,18 @@ class FullPipelineIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             JsonNode body = json(response.getBody());
-            assertThat(body.path("error").path("code").asText()).isEqualTo("PATIENT_ID_NOT_FOUND");
-            assertThat(body.path("error").path("message").asText()).isEqualTo("No patient reference found in Observation resource");
+            assertThat(body.path("error").path("code").asString()).isEqualTo("PATIENT_ID_NOT_FOUND");
+            assertThat(body.path("error").path("message").asString()).isEqualTo("No patient reference found in Observation resource");
             collectorMock.verify(0, postRequestedFor(urlEqualTo("/v1/events")));
         }
 
         @Test
         @DisplayName("GET /inbound answers 405 METHOD_NOT_ALLOWED")
         void getOnInboundReturnsFourOhFive() {
-            ResponseEntity<String> response = restTemplate.exchange("/inbound", HttpMethod.GET, null, String.class);
+            ResponseEntity<String> response = HttpCalls.get(restClient, "/inbound");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
-            assertThat(json(response.getBody()).path("error").path("code").asText()).isEqualTo("METHOD_NOT_ALLOWED");
+            assertThat(json(response.getBody()).path("error").path("code").asString()).isEqualTo("METHOD_NOT_ALLOWED");
         }
 
         private String singleConsentEntry(String resourceId, String facilityId) {

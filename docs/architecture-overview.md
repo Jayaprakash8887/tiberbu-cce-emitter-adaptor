@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits behind the gateway and serves a single source system — **TibERbu**. It is responsible for:
+The Emitter Adaptor is a standalone **Spring Boot 4** application that sits behind the gateway and serves a single source system — **TibERbu**. It is responsible for:
 
 1. **Receiving** Bundle-based clinical event payloads from TibERbu through the gateway to `POST /inbound`
 2. **Ignoring** any bundle entry whose resource type is `Patient`, as it is not an event payload
@@ -30,7 +30,7 @@ The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits be
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
 │        ★ tibERbu CCE Emitter Adaptor (this service) ★       │
-│             Spring Boot 3.4.x + HAPI FHIR 7.4.0             │
+│             Spring Boot 4.2.x + HAPI FHIR 9.0.0             │
 │                                                             │
 │ 1. Receive Bundle payload via POST /inbound                 │
 │ 2. Ignore any confirmed Patient entry                       │
@@ -63,26 +63,37 @@ The Emitter Adaptor is a standalone **Spring Boot 3.x** application that sits be
 | **Single Source** | Serves tibERbu only; the emitted `source` attribute is fixed by `cce.emitter.source` |
 | **Idempotent Output** | The same resource content always produces the same CloudEvents `id` (UUID v5 of the SHA-256 of the whole resource), whatever bundle or `traceId` it arrives in — the Collector drops re-sends as duplicates |
 | **Fail-Fast** | Invalid payloads rejected immediately with descriptive errors |
-| **Retry with Backoff** | Collector forwarding uses Spring Retry with exponential backoff on 5xx/timeout |
+| **Retry with Backoff** | Collector forwarding uses Spring Framework's `@Retryable` with exponential backoff on 5xx/timeout |
 
 ## 4. Technology Stack
 
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 3.4.x |
-| Build tool | Gradle (Kotlin DSL) | 8.x |
+| Framework | Spring Boot (Spring Framework 7) | 4.2.x |
+| Build tool | Gradle (Kotlin DSL) | 9.x |
 | HTTP server | Embedded Tomcat | (via Spring Boot) |
 | REST endpoints | Spring Web (`@RestController`) | |
-| HTTP client | Spring `RestClient` | (Spring 6.1+) |
-| FHIR library | HAPI FHIR | 7.4.0 |
-| JSON | Jackson | (via Spring Boot) |
-| Retry | Spring Retry | |
+| HTTP client | Spring `RestClient` | (Spring Framework 7) |
+| FHIR library | HAPI FHIR | 9.0.0 |
+| JSON | Jackson 3, with Jackson 3's defaults (see the note below the table) | (via Spring Boot) |
+| Retry | Spring Framework `@Retryable` (built in, no extra library) | 7.1.x |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
 | Configuration | `application.yml` + `@ConfigurationProperties` | |
-| Testing | JUnit 5, Spring Boot Test, WireMock | |
+| Testing | JUnit 6, Spring Boot Test, WireMock | |
 | Coverage | JaCoCo | (Gradle plugin) |
-| Static analysis | SonarQube Cloud (`org.sonarqube`) | 6.3.1.5724 |
+| Static analysis | SonarQube Cloud (`org.sonarqube`) | 7.6.0.18749 |
+
+**JSON uses Jackson 3's defaults.** What this means for the adaptor:
+
+- Jackson 3 sorts the fields of a plain Java class A-Z. The adaptor's JSON classes are all records,
+  and records keep their own field order. So the CloudEvent and the API responses keep their order.
+  The FHIR resource inside `data` also keeps its own order.
+- A `null` for a number or true/false field is rejected when JSON is read. It does not become 0 or false.
+  In a record, a missing number field is rejected too. Example: a Keycloak token response
+  without `expires_in` now fails, and the adaptor reports a token error.
+- Extra content after the JSON is rejected when JSON is read.
+- The event `id` does not change: it is built from the resource with its keys sorted anyway.
 
 ## 5. Source Routing
 
@@ -127,7 +138,7 @@ org.openphc.tiberbu.cce.emitter/
 ├── config/                                        # Spring configuration
 │   ├── FhirConfig.java                            #   @Bean FhirContext.forR4() singleton (IParser is created per call, not shared)
 │   ├── RestClientConfig.java                      #   @Bean RestClient for the CCE Collector
-│   ├── RetryConfig.java                           #   Spring Retry configuration
+│   ├── RetryConfig.java                           #   Turns on @Retryable (@EnableResilientMethods)
 │   ├── CollectorProperties.java                   #   @ConfigurationProperties for cce.collector.*
 │   ├── EmitterProperties.java                     #   @ConfigurationProperties for cce.emitter.* (source identity)
 │   └── EmitterStartupValidator.java               #   Fail-fast on missing cce.emitter.source; logs resolved config
@@ -370,19 +381,20 @@ Registered in `InboundEventService` and `CollectorForwardingService` via constru
 | Profile | Format | Description |
 |---------|--------|-------------|
 | `!prod` (default/dev) | Human-readable with MDC | `%d [%thread] %-5level %logger [correlationId] [source] [eventType] [subject] - %msg` |
-| `prod` | Pattern-based JSON | `{"timestamp":...,"level":...,"logger":...,"correlationId":...,"source":...,"eventType":...,"subject":...,"message":...}` |
+| `prod` | JSON, Logstash format | `{"@timestamp":...,"@version":"1","message":...,"logger_name":...,"thread_name":...,"level":...,"level_value":...,"correlationId":...,"source":...,"eventType":...,"subject":...}` |
 
-> Production JSON logging uses pattern-based layout — no extra dependencies (e.g., logback-contrib) required.
+> Production JSON logging uses Spring Boot's own `StructuredLogEncoder` (format `logstash`). No extra library is needed. Every MDC key becomes a top-level JSON key.
 
 ### Prometheus
 
-Spring Boot 3.4.x requires explicit Prometheus enablement in `application.yml`:
+Prometheus is turned on explicitly in `application.yml`. Since Spring Boot 4 the endpoint switch is
+`access: unrestricted` (it was `enabled: true` before):
 
 ```yaml
 management:
   endpoint:
     prometheus:
-      enabled: true
+      access: unrestricted
   prometheus:
     metrics:
       export:

@@ -36,7 +36,7 @@ class GlobalExceptionHandlerTest {
 
             ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleFhirMappingException(fhirMappingFailure);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(response.getBody().error().code()).isEqualTo("FHIR_MAPPING_ERROR");
             assertThat(response.getBody().error().message()).isEqualTo("Failed to parse FHIR JSON: unexpected token");
             assertParseableTimestamp(response.getBody().timestamp());

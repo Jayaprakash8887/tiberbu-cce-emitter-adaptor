@@ -1,7 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.adaptor;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.openphc.tiberbu.cce.emitter.cloudevents.CloudEventEnvelopeBuilder;
 import org.openphc.tiberbu.cce.emitter.config.EmitterProperties;
@@ -198,7 +198,7 @@ public class SourceAdaptorService {
         }
         try {
             JsonNode envelopeNode = objectMapper.readTree(rawRequestBody);
-            String traceId = envelopeNode.path(META_FIELD).path(TRACE_ID_FIELD).asText(null);
+            String traceId = envelopeNode.path(META_FIELD).path(TRACE_ID_FIELD).asString(null);
             return (traceId != null && !traceId.isBlank()) ? traceId : null;
         } catch (Exception malformedOrAbsent) {
             return null; // malformed JSON or a missing meta/traceId — treated the same as "absent"

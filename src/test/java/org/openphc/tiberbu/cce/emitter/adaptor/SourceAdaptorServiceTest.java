@@ -1,7 +1,8 @@
 package org.openphc.tiberbu.cce.emitter.adaptor;
 
+import tools.jackson.databind.json.JsonMapper;
 import ca.uhn.fhir.context.FhirContext;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,13 +56,13 @@ class SourceAdaptorServiceTest {
 
     private SourceAdaptorService sourceAdaptorServiceWithAllowlist(String... allowedFacilityIds) {
         return new SourceAdaptorService(
-                new BundleEntryExtractor(new ObjectMapper()),
+                new BundleEntryExtractor(JsonMapper.builder().build()),
                 new FhirResourceParser(FhirContext.forR4()),
                 new PatientIdExtractor(),
                 new FacilityIdExtractor(),
                 new FacilityFilter(FacilityFilterProperties.of(List.of(allowedFacilityIds)), new SimpleMeterRegistry()),
-                new CloudEventEnvelopeBuilder(new EventIdGenerator(), new ObjectMapper(), productionRedactor()),
-                new ObjectMapper(),
+                new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builder().build(), productionRedactor()),
+                JsonMapper.builder().build(),
                 new EmitterProperties("tiberbu"));
     }
 
