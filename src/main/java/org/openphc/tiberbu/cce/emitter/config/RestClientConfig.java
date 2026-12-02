@@ -32,6 +32,13 @@ public class RestClientConfig {
      * non-blank value — when neither auth mode is configured, no
      * {@code Authorization} header is sent at all.
      *
+     * <p>JSON is read and written with Jackson 3's defaults:
+     * <ul>
+     *   <li>fields of a plain class are sorted A-Z; records such as the CloudEvent keep their order;</li>
+     *   <li>a {@code null} for a number or true/false field is rejected on read;</li>
+     *   <li>extra content after the JSON is rejected on read.</li>
+     * </ul>
+     *
      * @param collectorProperties Collector target + timeout configuration
      * @param collectorTokenService resolves the Bearer token per request (OAuth2, static, or none)
      * @return the configured {@link RestClient}, qualified {@code "collectorRestClient"}
@@ -39,7 +46,8 @@ public class RestClientConfig {
     @Bean
     @Qualifier("collectorRestClient")
     public RestClient collectorRestClient(
-            CollectorProperties collectorProperties, CollectorTokenService collectorTokenService) {
+            CollectorProperties collectorProperties,
+            CollectorTokenService collectorTokenService) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(collectorProperties.timeout()));
         requestFactory.setReadTimeout(Duration.ofMillis(collectorProperties.timeout()));
@@ -59,4 +67,5 @@ public class RestClientConfig {
                 .requestInterceptor(bearerTokenInterceptor)
                 .build();
     }
+
 }

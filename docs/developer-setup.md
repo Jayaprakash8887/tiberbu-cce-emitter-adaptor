@@ -5,7 +5,7 @@
 | Tool | Version | Check |
 |------|---------|-------|
 | **Java** | 21 LTS (Eclipse Temurin recommended) | `java --version` → `21.x` |
-| **Gradle** | 8.x (via wrapper) | `./gradlew --version` → `8.x` |
+| **Gradle** | 9.x (via wrapper) | `./gradlew --version` → `9.x` |
 | **Docker** | 24.x+ | `docker --version` |
 | **Docker Compose** | 2.x (plugin) | `docker compose version` |
 | **Git** | 2.x+ | `git --version` |
@@ -84,10 +84,10 @@ tiberbu-cce-emitter-adaptor/
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.4.1"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("jacoco")
-    id("org.sonarqube") version "6.3.1.5724"
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "org.openphc.tiberbu.cce"
@@ -109,18 +109,14 @@ repositories {
     mavenCentral()
 }
 
-val hapiFhirVersion = "7.4.0"
-val wiremockVersion = "3.9.2"
+val hapiFhirVersion = "9.0.0"
+val wiremockVersion = "3.13.2"
 
 dependencies {
     // Spring Boot starters
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-
-    // Spring Retry — Collector forwarding backoff
-    implementation("org.springframework.retry:spring-retry")
-    implementation("org.springframework:spring-aspects")
 
     // HAPI FHIR — R4 parsing of bundle entries
     implementation("ca.uhn.hapi.fhir:hapi-fhir-base:$hapiFhirVersion")
@@ -128,7 +124,6 @@ dependencies {
 
     // Observability
     implementation("io.micrometer:micrometer-registry-prometheus")
-    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
 
     // Lombok
     compileOnly("org.projectlombok:lombok")
@@ -136,6 +131,10 @@ dependencies {
 
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // Boot 4 splits the test slices into their own starters: @WebMvcTest, and TestRestTemplate.
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-resttestclient")
+    testImplementation("org.springframework.boot:spring-boot-restclient")
     testImplementation("org.wiremock:wiremock-standalone:$wiremockVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -246,7 +245,7 @@ logging:
     console: "%d{ISO8601} [%thread] %-5level %logger{36} - correlationId=%X{correlationId} source=%X{source} eventType=%X{eventType} subject=%X{subject} - %msg%n"
 ```
 
-> **Note:** `logback-spring.xml` (added in E12) references this same `logging.pattern.console` property for the `!prod` profile via Spring Boot's `CONSOLE_LOG_PATTERN`, so the MDC fields above show up on every console line, populated only while forwarding an entry. The `prod` profile ignores this pattern entirely and emits single-line JSON instead (`net.logstash.logback.encoder.LogstashEncoder`, which includes every MDC key automatically) — see monitoring-alerting.md §5.1.
+> **Note:** `logback-spring.xml` (added in E12) references this same `logging.pattern.console` property for the `!prod` profile via Spring Boot's `CONSOLE_LOG_PATTERN`, so the MDC fields above show up on every console line, populated only while forwarding an entry. The `prod` profile ignores this pattern entirely and emits single-line JSON instead. Spring Boot's own `StructuredLogEncoder` writes it in Logstash format and includes every MDC key — see monitoring-alerting.md §5.1.
 
 ### application-dev.yml
 
@@ -538,11 +537,11 @@ Expected: `202 Accepted` with an `application/json` body of `{"status":"processe
 ./gradlew test
 ```
 
-Unit and slice tests (JUnit 5 + Mockito, `@WebMvcTest`, WireMock-backed service-layer
+Unit and slice tests (JUnit 6 + Mockito, `@WebMvcTest`, WireMock-backed service-layer
 tests via `ApplicationContextRunner`) live in `src/test/java/`, mirroring the main
 package structure — e.g. `CollectorForwardingRetryTest` (retry-count and outbound
 auth-header behavior against a real, WireMock-stubbed Collector, through a real Spring
-context with `@EnableRetry` active, but without a real HTTP server).
+context with `@EnableResilientMethods` active, but without a real HTTP server).
 
 ### Integration Tests
 
@@ -582,7 +581,7 @@ JaCoCo for coverage.
 |----------|-------|
 | Organization | `openphc` |
 | Project key | `openphc_tiberbu-cce-emitter-adaptor` |
-| Scanner plugin | `org.sonarqube` 6.3.1.5724 |
+| Scanner plugin | `org.sonarqube` 7.6.0.18749 |
 | Coverage | JaCoCo XML at `build/reports/jacoco/test/jacocoTestReport.xml` |
 | CI workflow | `.github/workflows/sonarqube.yml` |
 | Required secret | `SONAR_TOKEN` (repository or organization scope) |
@@ -592,10 +591,10 @@ JaCoCo for coverage.
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.4.1"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     jacoco
-    id("org.sonarqube") version "6.3.1.5724"
+    id("org.sonarqube") version "7.6.0.18749"
 }
 
 tasks.jacocoTestReport {

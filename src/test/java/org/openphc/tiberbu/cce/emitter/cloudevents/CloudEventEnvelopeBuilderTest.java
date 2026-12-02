@@ -1,6 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.cloudevents;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class CloudEventEnvelopeBuilderTest {
             OffsetDateTime.of(2026, 9, 1, 11, 55, 42, 118_000_000, ZoneOffset.UTC);
 
     private final CloudEventEnvelopeBuilder cloudEventEnvelopeBuilder =
-            new CloudEventEnvelopeBuilder(new EventIdGenerator(), new ObjectMapper(), productionRedactor());
+            new CloudEventEnvelopeBuilder(new EventIdGenerator(), JsonMapper.builder().build(), productionRedactor());
 
     private SourceMetadata sourceMetadata() {
         return sourceMetadata("7f3c9b12-4d5e-4a6b-8c7d-9e0f1a2b3c4d");
@@ -124,7 +125,7 @@ class CloudEventEnvelopeBuilderTest {
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent",
                     sourceMetadata());
 
-            String serialized = new ObjectMapper().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).doesNotContain("sourceeventid");
         }
@@ -138,7 +139,7 @@ class CloudEventEnvelopeBuilderTest {
             CloudEventDto cloudEvent = cloudEventEnvelopeBuilder.build(
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent", metadataWithNoFacilityName);
 
-            String serialized = new ObjectMapper().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).doesNotContain("facilityname");
         }
@@ -150,7 +151,7 @@ class CloudEventEnvelopeBuilderTest {
                     CONSENT_JSON, "KE-SHRP-170CDF0A-1363-4972-B36A", "Consent",
                     sourceMetadata());
 
-            String serialized = new ObjectMapper().writeValueAsString(cloudEvent);
+            String serialized = JsonMapper.builder().build().writeValueAsString(cloudEvent);
 
             assertThat(serialized).contains(
                     "\"specversion\"", "\"datacontenttype\"", "\"facilityid\"", "\"facilityname\"", "\"correlationid\"");
@@ -225,7 +226,7 @@ class CloudEventEnvelopeBuilderTest {
 
             assertThat(cloudEvent.data().has("code")).isFalse();
             assertThat(cloudEvent.data().path("subject").has("display")).isFalse();
-            assertThat(cloudEvent.data().path("subject").path("reference").asText())
+            assertThat(cloudEvent.data().path("subject").path("reference").asString())
                     .isEqualTo("Patient/KE-SHRP-170CDF0A-1363-4972-B36A");
         }
     }

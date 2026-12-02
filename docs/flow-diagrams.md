@@ -196,7 +196,7 @@ sequenceDiagram
             else Exhausted
                 Col-->>Fwd: 503
                 Note over Fwd: Counter: tiberbu.cce.emitter.collector.retries
-                Fwd->>Fwd: @Recover → throw CollectorForwardingException
+                Fwd->>Fwd: give up → caller runs recover() → throw CollectorForwardingException
             end
         end
     else SocketTimeoutException (read timeout)

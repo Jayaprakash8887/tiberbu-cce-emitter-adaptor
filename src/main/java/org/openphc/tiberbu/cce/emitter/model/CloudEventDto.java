@@ -1,7 +1,7 @@
 package org.openphc.tiberbu.cce.emitter.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The CloudEvents v1.0 envelope forwarded to the CCE Collector — one per

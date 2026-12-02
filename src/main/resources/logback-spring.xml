@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration for the tibERbu CCE Emitter Adaptor.
+
+  - every profile except prod: one plain-text line per event (CONSOLE_LOG_PATTERN).
+  - prod: one JSON line per event in Logstash format, written by Spring Boot's own
+    StructuredLogEncoder. Every MDC key is a top-level JSON key.
+-->
 <configuration>
 
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
@@ -12,9 +19,12 @@
     </springProfile>
 
     <springProfile name="prod">
-        <!-- Single-line JSON; LogstashEncoder includes every MDC key by default, no explicit config needed -->
+        <!-- Single-line JSON in Logstash format; every MDC key is included, no extra config needed -->
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-            <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+            <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+                <format>logstash</format>
+                <charset>UTF-8</charset>
+            </encoder>
         </appender>
     </springProfile>
 

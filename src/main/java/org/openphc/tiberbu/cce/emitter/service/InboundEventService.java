@@ -203,7 +203,7 @@ public class InboundEventService {
             CloudEventDto cloudEvent = bundleEntryResult.cloudEventToForward();
             populateMdc(cloudEvent); // correlationId/source/eventType/subject — scoped to this entry's forward attempt only
             try {
-                CollectorResponse collectorResponse = collectorForwardingService.forward(cloudEvent);
+                CollectorResponse collectorResponse = forwardToCollector(cloudEvent);
                 TransformationResult forwardedResult =
                         TransformationResult.forwarded(bundleEntryResult.bundleEntryIndex(), cloudEvent, collectorResponse);
                 transformationResults.add(forwardedResult);
@@ -227,6 +227,26 @@ public class InboundEventService {
         }
 
         return firstFailureCause;
+    }
+
+    /**
+     * Sends one CloudEvent to the Collector. {@code forward} retries a 5xx or a
+     * network failure on its own. When it gives up, or the Collector answers
+     * 4xx, the matching {@code recover} method runs here: it logs, counts, and
+     * throws the exception this entry fails with.
+     *
+     * <p>Example: the Collector answers 503 three times. {@code forward} throws
+     * "Collector returned 503", and {@code recover} turns it into "Collector
+     * forwarding failed after all retries: Collector returned 503".
+     */
+    private CollectorResponse forwardToCollector(CloudEventDto cloudEvent) {
+        try {
+            return collectorForwardingService.forward(cloudEvent);
+        } catch (CollectorForwardingException lastFailure) {
+            return collectorForwardingService.recover(lastFailure, cloudEvent);
+        } catch (CollectorClientException clientError) {
+            return collectorForwardingService.recover(clientError, cloudEvent);
+        }
     }
 
     /**
