@@ -76,17 +76,17 @@ public record FacilityFilterProperties(Set<String> ids) {
         if (!isActive() || facilityIds == null) {
             return true;
         }
-        boolean namesAFacility = false;
+        boolean isFacilityPresent = false;
         for (String facilityId : facilityIds) {
             if (facilityId == null || facilityId.isBlank()) {
                 continue;
             }
-            namesAFacility = true;
+            isFacilityPresent = true;
             if (ids.contains(normalizeFacilityId(facilityId))) {
                 return true;
             }
         }
-        return !namesAFacility;
+        return !isFacilityPresent;
     }
 
     private static Set<String> normalizeFacilityIds(Set<String> configuredFacilityIds) {
