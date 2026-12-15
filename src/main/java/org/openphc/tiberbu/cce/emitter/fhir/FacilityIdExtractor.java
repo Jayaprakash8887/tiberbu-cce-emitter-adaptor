@@ -3,7 +3,9 @@ package org.openphc.tiberbu.cce.emitter.fhir;
 import org.hl7.fhir.instance.model.api.IBase;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.r4.model.BackboneElement;
+import org.hl7.fhir.r4.model.Encounter;
 import org.hl7.fhir.r4.model.Reference;
+import org.hl7.fhir.r4.model.ServiceRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -55,10 +57,19 @@ import java.util.List;
  * Observation.performer} is usually a Practitioner only; when it also names an
  * Organization, that is used. {@code
  * MedicationDispense} and {@code Procedure} carry a {@code location} reference
- * instead, which is deliberately NOT treated as a facility reference: {@code location}
- * points to a {@code Location/}, not an {@code Organization/}, and the two
- * are not interchangeable — a {@code Location} need not belong to the same
- * organization the facility filter allowlists.
+ * instead, which {@link #extract} deliberately does NOT treat as the event's facility:
+ * {@code location} points to a {@code Location/}, not an {@code Organization/}, and
+ * the {@code facilityid} CloudEvent extension stays the Organization.
+ *
+ * <p><b>Location facility IDs, for the facility filter only.</b> tibERbu names a facility
+ * twice: an {@code Organization/KE-SHRF-<uuid>} reference, and a {@code Location/FID-xx-xxxxxx-x}
+ * reference (its registry code) — the real Procedure fixture carries {@code
+ * Location/FID-01-116951-6} "LIKONI SUBCOUNTY HOSPITAL" next to {@code
+ * Organization/KE-SHRF-5FF8CB67-ACDA-4705-AD03} for the same hospital. Many Procedures carry
+ * ONLY the Location. {@link #extractLocationFacilityId} reads it, in the same fields and order
+ * the CCE matcher registers an event's facility from ({@code FacilityService}), so the filter
+ * can admit an event when either ID is allowlisted, and cannot be bypassed by an event whose
+ * facility is only a Location.
  *
  * <p><b>Why {@code getPerformer()} needs a reference-type gate.</b> Unlike
  * {@code getOrganization()}/{@code getServiceProvider()}/{@code
@@ -183,6 +194,87 @@ public class FacilityIdExtractor {
                     facilityDetails.facilityId(), facilityDetails.facilityName(), resource.fhirType());
         }
         return facilityDetails;
+    }
+
+    /**
+     * The facility ID a resource names through a {@code Location} reference, for the facility
+     * filter — never for the CloudEvent's {@code facilityid}, which {@link #extract} owns.
+     *
+     * <p>Fields and order are the CCE matcher's ({@code FacilityService}), so the filter checks
+     * the same facility CCE would attribute the event to:
+     * <ol>
+     *   <li>{@code ServiceRequest.locationReference[]} — the first that resolves;</li>
+     *   <li>{@code Encounter.hospitalization.origin} — a transfer's source facility;</li>
+     *   <li>{@code Encounter.location[].location} — the first that resolves;</li>
+     *   <li>a direct {@code location} Reference — {@code Procedure}, {@code Immunization},
+     *       {@code MedicationDispense}.</li>
+     * </ol>
+     * Each reference resolves to the text after its last {@code /} ({@code
+     * "Location/FID-47-114751-8"} → {@code "FID-47-114751-8"}), else to its {@code
+     * identifier.value}. A contained reference ({@code "#dispensing-location"}) names no
+     * facility and is skipped.
+     *
+     * @param resource the entry's parsed FHIR resource
+     * @return the facility ID, or {@code null} when the resource names none this way (e.g.
+     *         {@code Observation}, {@code Condition}, {@code MedicationRequest})
+     */
+    public String extractLocationFacilityId(IBaseResource resource) {
+        if (resource instanceof ServiceRequest serviceRequest) {
+            for (Reference locationReference : serviceRequest.getLocationReference()) {
+                String facilityId = locationReferenceToFacilityId(locationReference);
+                if (facilityId != null) {
+                    return facilityId;
+                }
+            }
+            return null;
+        }
+        if (resource instanceof Encounter encounter) {
+            // has*() first: HAPI getters create the element they are asked for
+            if (encounter.hasHospitalization() && encounter.getHospitalization().hasOrigin()) {
+                String facilityId = locationReferenceToFacilityId(encounter.getHospitalization().getOrigin());
+                if (facilityId != null) {
+                    return facilityId;
+                }
+            }
+            for (Encounter.EncounterLocationComponent encounterLocation : encounter.getLocation()) {
+                if (encounterLocation.hasLocation()) {
+                    String facilityId = locationReferenceToFacilityId(encounterLocation.getLocation());
+                    if (facilityId != null) {
+                        return facilityId;
+                    }
+                }
+            }
+            return null;
+        }
+        if (resource != null && invokeOrganizationAccessorIfPresent(resource, "getLocation") instanceof Reference location) {
+            return locationReferenceToFacilityId(location);
+        }
+        return null;
+    }
+
+    /**
+     * @return the text after the last {@code /} of the reference string, else {@code
+     *         identifier.value}; {@code null} for a contained ({@code #...}) reference with no
+     *         identifier, or when neither yields a non-blank value
+     */
+    private static String locationReferenceToFacilityId(Reference reference) {
+        if (reference == null) {
+            return null;
+        }
+        if (reference.hasReference()) {
+            String referenceString = reference.getReference().strip();
+            if (!referenceString.startsWith("#")) {
+                String facilityId = referenceString.substring(referenceString.lastIndexOf('/') + 1).strip();
+                if (!facilityId.isEmpty()) {
+                    return facilityId;
+                }
+            }
+        }
+        if (reference.hasIdentifier() && reference.getIdentifier().hasValue()) {
+            String facilityId = reference.getIdentifier().getValue().strip();
+            return facilityId.isEmpty() ? null : facilityId;
+        }
+        return null;
     }
 
     /**

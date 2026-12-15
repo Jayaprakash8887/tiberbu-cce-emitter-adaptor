@@ -18,7 +18,7 @@ All custom metrics are exposed at `GET /actuator/prometheus` and use the `cce_em
 | `tiberbu_cce_emitter_entries_failed_total` | Counter | `source`, `reason` | Entries that failed adaptation — FHIR parsing or missing patient identifier — before ever reaching the Collector. `reason` is the exception's simple class name (e.g. `PatientIdNotFoundException`, `FhirMappingException`). |
 | `tiberbu_cce_emitter_collector_latency_seconds` | Timer | — | Collector forwarding round-trip latency for each individual event payload |
 | `tiberbu_cce_emitter_collector_retries_total` | Counter | — | Retry attempts exhausted (all retries failed) |
-| `tiberbu_cce_emitter_entries_filtered_total` | Counter | `source`, `facility`, `reason` | Events skipped by facility filter (not forwarded; response is 200 OK). `reason`: `NOT_IN_ALLOWLIST`. Events with no facility ID pass through and are not counted. |
+| `tiberbu_cce_emitter_entries_filtered_total` | Counter | `source`, `facility`, `reason` | Events skipped by facility filter (not forwarded; response is 200 OK). `reason`: `NOT_IN_ALLOWLIST`. `facility`: every resolved ID, comma-separated, Organization first (`KE-SHRF-…,FID-…`). Events with no facility ID pass through and are not counted. |
 
 ### 1.1 Received vs. forwarded — requests vs. entries
 

@@ -7,12 +7,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Enforces the facility allowlist configured in {@link FacilityFilterProperties}.
  *
  * <p>All the admission logic — inactive-filter passthrough, null/blank facility
  * passthrough, and the case-insensitive allowlist lookup itself — already
- * lives in {@link FacilityFilterProperties#isFacilityAllowed(String)}. This
+ * lives in {@link FacilityFilterProperties#isAnyFacilityAllowed(java.util.Collection)}. This
  * class adds exactly one thing on top: what happens on denial — incrementing
  * a Micrometer counter and throwing {@link FacilityFilterRejectedException},
  * which the caller ({@code InboundEventService}, E10) catches and turns into
@@ -51,17 +55,10 @@ public class FacilityFilter {
     }
 
     /**
-     * Admits or rejects one event based on its resolved facility ID.
-     *
-     * <p>Step 1: delegate the admission decision itself to {@link
-     * FacilityFilterProperties#isFacilityAllowed(String)} — it already covers
-     * every passthrough case (inactive filter, null/blank facility,
-     * allowlisted facility). When it returns {@code true}, this method
-     * simply returns.
-     *
-     * <p>Step 2: when it returns {@code false} — the filter is active AND a
-     * non-blank facility ID was resolved AND that ID is not on the allowlist —
-     * record the denial and throw.
+     * Admits or rejects one event based on its resolved facility ID — {@link
+     * #enforceFilterOnAny(List, String)} with a single ID: passes when the filter is inactive,
+     * the ID is {@code null}/blank, or the ID is allowlisted; otherwise the denial is
+     * counted and thrown.
      *
      * @param facilityId the resolved facility ID for this event; may be {@code null}
      * @param sourceKey  the configured source system (e.g. {@code "tiberbu"}),
@@ -70,19 +67,44 @@ public class FacilityFilter {
      *                                          but not in the allowlist
      */
     public void enforceFilter(String facilityId, String sourceKey) {
-        if (facilityFilterProperties.isFacilityAllowed(facilityId)) {
+        enforceFilterOnAny(Arrays.asList(facilityId), sourceKey);
+    }
+
+    /**
+     * Admits or rejects one event that names its facility by more than one ID — tibERbu sends
+     * {@code Organization/KE-SHRF-...} and {@code Location/FID-...} for the same hospital, and
+     * an allowlist may hold either form. Admitted when ANY of the IDs is allowlisted, or when
+     * none is resolved at all (no facility context — the same pass as a {@code null} single ID).
+     *
+     * <p>On denial the counter's {@code facility} tag and the exception carry every resolved ID,
+     * comma-separated in the given order (Organization first, then Location), e.g. {@code
+     * "KE-SHRF-5FF8CB67-ACDA-4705-AD03,FID-01-116951-6"}.
+     *
+     * @param facilityIds the event's resolved facility IDs; {@code null}/blank entries are ignored
+     * @param sourceKey   the configured source system, used as a metric tag and in the exception
+     * @throws FacilityFilterRejectedException when at least one ID is resolved and none is allowlisted
+     */
+    public void enforceFilterOnAny(List<String> facilityIds, String sourceKey) {
+        if (facilityFilterProperties.isAnyFacilityAllowed(facilityIds)) {
             return;
         }
+        List<String> resolvedFacilityIds = new ArrayList<>();
+        for (String facilityId : facilityIds) {
+            if (facilityId != null && !facilityId.isBlank() && !resolvedFacilityIds.contains(facilityId)) {
+                resolvedFacilityIds.add(facilityId);
+            }
+        }
+        String deniedFacilityIds = String.join(",", resolvedFacilityIds);
 
         Counter.builder(FILTERED_ENTRIES_COUNTER_NAME)
                 .tag("source", sourceKey)
-                .tag("facility", facilityId)
+                .tag("facility", deniedFacilityIds)
                 .tag("reason", NOT_IN_ALLOWLIST_REASON)
                 .register(meterRegistry)
                 .increment();
 
         log.debug("Facility filter denied facilityId='{}' source='{}' reason={}",
-                facilityId, sourceKey, NOT_IN_ALLOWLIST_REASON);
-        throw new FacilityFilterRejectedException(facilityId, sourceKey, NOT_IN_ALLOWLIST_REASON);
+                deniedFacilityIds, sourceKey, NOT_IN_ALLOWLIST_REASON);
+        throw new FacilityFilterRejectedException(deniedFacilityIds, sourceKey, NOT_IN_ALLOWLIST_REASON);
     }
 }

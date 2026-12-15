@@ -176,4 +176,64 @@ class FacilityFilterTest {
             assertThat(filteredCount).isEqualTo(3.0);
         }
     }
+
+    @Nested
+    @DisplayName("several facility IDs for one event — tibERbu's Organization KE-SHRF and Location FID")
+    class SeveralFacilityIds {
+
+        private static final String ORGANIZATION_ID = "KE-SHRF-5FF8CB67-ACDA-4705-AD03";
+        private static final String LOCATION_ID = "FID-01-116951-6";
+
+        @Test
+        @DisplayName("passes when only the Location ID is allowlisted")
+        void locationIdAllowlisted() {
+            assertThatCode(() -> facilityFilter(LOCATION_ID).enforceFilterOnAny(List.of(ORGANIZATION_ID, LOCATION_ID), SOURCE))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("passes when only the Organization ID is allowlisted")
+        void organizationIdAllowlisted() {
+            assertThatCode(() -> facilityFilter(ORGANIZATION_ID).enforceFilterOnAny(List.of(ORGANIZATION_ID, LOCATION_ID), SOURCE))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("passes when neither ID is resolved (no facility context)")
+        void noIdsResolved() {
+            assertThatCode(() -> facilityFilter(LOCATION_ID).enforceFilterOnAny(java.util.Arrays.asList(null, null), SOURCE))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a Location-only event outside the allowlist is now rejected")
+        void locationOnlyEventRejected() {
+            assertThatExceptionOfType(FacilityFilterRejectedException.class)
+                    .isThrownBy(() -> facilityFilter("FID-14-120988-7").enforceFilterOnAny(java.util.Arrays.asList(null, LOCATION_ID), SOURCE))
+                    .withMessage("Event skipped by facility filter: facilityId='" + LOCATION_ID + "' source='tiberbu'");
+        }
+
+        @Test
+        @DisplayName("a denial names every resolved ID, Organization first, on the exception and the counter")
+        void denialNamesEveryId() {
+            SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+            FacilityFilter facilityFilter =
+                    new FacilityFilter(FacilityFilterProperties.of(List.of("FID-14-120988-7")), meterRegistry);
+            String bothIds = ORGANIZATION_ID + "," + LOCATION_ID;
+
+            assertThatExceptionOfType(FacilityFilterRejectedException.class)
+                    .isThrownBy(() -> facilityFilter.enforceFilterOnAny(List.of(ORGANIZATION_ID, LOCATION_ID), SOURCE))
+                    .satisfies(denied -> assertThat(denied.getFacilityId()).isEqualTo(bothIds));
+            assertThat(meterRegistry.counter("tiberbu.cce.emitter.entries.filtered",
+                    "source", SOURCE, "facility", bothIds, "reason", "NOT_IN_ALLOWLIST").count()).isEqualTo(1.0);
+        }
+
+        @Test
+        @DisplayName("the same ID twice is named once")
+        void duplicateIdNamedOnce() {
+            assertThatExceptionOfType(FacilityFilterRejectedException.class)
+                    .isThrownBy(() -> facilityFilter("0030").enforceFilterOnAny(List.of("9999", "9999"), SOURCE))
+                    .satisfies(denied -> assertThat(denied.getFacilityId()).isEqualTo("9999"));
+        }
+    }
 }

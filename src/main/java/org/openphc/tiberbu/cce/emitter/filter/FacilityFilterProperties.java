@@ -63,6 +63,32 @@ public record FacilityFilterProperties(Set<String> ids) {
         return ids.contains(normalizeFacilityId(facilityId));
     }
 
+    /**
+     * The check for an event that names its facility more than once — tibERbu's {@code
+     * Organization/KE-SHRF-...} and {@code Location/FID-...} for the same hospital.
+     *
+     * @param facilityIds the event's resolved facility IDs; {@code null} and blank entries are ignored
+     * @return {@code true} when the filter is inactive, no ID is left after ignoring blanks (the
+     *         event names no facility, exactly like {@link #isFacilityAllowed(String)} with
+     *         {@code null}), or ANY of the IDs is on the allowlist
+     */
+    public boolean isAnyFacilityAllowed(Collection<String> facilityIds) {
+        if (!isActive() || facilityIds == null) {
+            return true;
+        }
+        boolean namesAFacility = false;
+        for (String facilityId : facilityIds) {
+            if (facilityId == null || facilityId.isBlank()) {
+                continue;
+            }
+            namesAFacility = true;
+            if (ids.contains(normalizeFacilityId(facilityId))) {
+                return true;
+            }
+        }
+        return !namesAFacility;
+    }
+
     private static Set<String> normalizeFacilityIds(Set<String> configuredFacilityIds) {
         if (configuredFacilityIds == null || configuredFacilityIds.isEmpty()) {
             return Set.of();

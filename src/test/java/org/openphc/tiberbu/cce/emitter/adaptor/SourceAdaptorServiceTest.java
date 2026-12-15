@@ -234,6 +234,78 @@ class SourceAdaptorServiceTest {
         }
     }
 
+    /** A tibERbu-shaped Procedure: a Practitioner performer, optionally on behalf of an Organization, and a Location. */
+    private static String procedureEntry(String onBehalfOfOrganizationId, String locationId) {
+        String onBehalfOf = onBehalfOfOrganizationId == null ? ""
+                : ", \"onBehalfOf\": {\"reference\": \"Organization/%s\"}".formatted(onBehalfOfOrganizationId);
+        String location = locationId == null ? ""
+                : "\"location\": {\"reference\": \"Location/%s\", \"display\": \"LIKONI SUBCOUNTY HOSPITAL\"},".formatted(locationId);
+        return """
+                {"resource": {
+                  "resourceType": "Procedure", "id": "proc-001", "status": "completed",
+                  "subject": {"reference": "Patient/%s"}, %s
+                  "performer": [{"actor": {"reference": "Practitioner/KE-SHRPR-1F0D5853-2994-4BA4-935B"}%s}]
+                }}""".formatted(PATIENT_ID, location, onBehalfOf);
+    }
+
+    private static final String KE_SHRF_ID = "KE-SHRF-5FF8CB67-ACDA-4705-AD03";
+    private static final String LOCATION_FID = "FID-01-116951-6";
+
+    @Nested
+    @DisplayName("facility filter — Location FID next to the Organization KE-SHRF ID")
+    class LocationFacilityFilter {
+
+        @Test
+        @DisplayName("a Procedure whose only facility is a Location outside the allowlist is SKIPPED")
+        void locationOnlyProcedureOutsideAllowlistIsSkipped() {
+            SourceAdaptorService sourceAdaptorService = sourceAdaptorServiceWithAllowlist("FID-14-120988-7");
+
+            List<BundleEntryResult> bundleEntryResults = sourceAdaptorService.processBundleEntries(
+                    inboundRequestWithBody(envelope("trace-001", PATIENT_ENTRY, procedureEntry(null, LOCATION_FID))));
+
+            assertThat(bundleEntryResults).hasSize(1);
+            assertThat(bundleEntryResults.get(0).isReadyToForward()).isFalse();
+            assertThat(bundleEntryResults.get(0).terminalResult().outcome()).isEqualTo(TransformationResult.OUTCOME_SKIPPED);
+            assertThat(bundleEntryResults.get(0).terminalResult().reason()).contains(LOCATION_FID);
+        }
+
+        @Test
+        @DisplayName("a Procedure is admitted on its Location FID; the CloudEvent facilityid stays the Organization")
+        void admittedOnLocationFid() {
+            SourceAdaptorService sourceAdaptorService = sourceAdaptorServiceWithAllowlist(LOCATION_FID);
+
+            List<BundleEntryResult> bundleEntryResults = sourceAdaptorService.processBundleEntries(
+                    inboundRequestWithBody(envelope("trace-001", PATIENT_ENTRY, procedureEntry(KE_SHRF_ID, LOCATION_FID))));
+
+            assertThat(bundleEntryResults).hasSize(1);
+            assertThat(bundleEntryResults.get(0).isReadyToForward()).isTrue();
+            assertThat(bundleEntryResults.get(0).cloudEventToForward().facilityid()).isEqualTo(KE_SHRF_ID);
+        }
+
+        @Test
+        @DisplayName("a Procedure is admitted on its Organization KE-SHRF ID even when its Location is not listed")
+        void admittedOnOrganizationId() {
+            SourceAdaptorService sourceAdaptorService = sourceAdaptorServiceWithAllowlist(KE_SHRF_ID);
+
+            List<BundleEntryResult> bundleEntryResults = sourceAdaptorService.processBundleEntries(
+                    inboundRequestWithBody(envelope("trace-001", PATIENT_ENTRY, procedureEntry(KE_SHRF_ID, LOCATION_FID))));
+
+            assertThat(bundleEntryResults.get(0).isReadyToForward()).isTrue();
+        }
+
+        @Test
+        @DisplayName("an entry naming no facility at all (Observation) still passes an active filter")
+        void noFacilityStillPasses() {
+            SourceAdaptorService sourceAdaptorService = sourceAdaptorServiceWithAllowlist(LOCATION_FID);
+
+            List<BundleEntryResult> bundleEntryResults = sourceAdaptorService.processBundleEntries(
+                    inboundRequestWithBody(envelope("trace-001", PATIENT_ENTRY, OBSERVATION_ENTRY, procedureEntry(null, null))));
+
+            assertThat(bundleEntryResults).hasSize(2);
+            assertThat(bundleEntryResults).allMatch(BundleEntryResult::isReadyToForward);
+        }
+    }
+
     @Nested
     @DisplayName("facility filter denial — a normal, terminal SKIPPED outcome")
     class FacilityFilterDenial {

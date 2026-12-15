@@ -123,7 +123,7 @@ Prefix: `cce.emitter.facility-filter`
 
 | Property | Type | Default | Env Var | Description |
 |----------|------|---------|---------|-------------|
-| `cce.emitter.facility-filter.ids` | List\<String\> | `[]` | `FACILITY_FILTER_IDS` | facility IDs to allow. Empty list = filter inactive (all events pass). Non-empty = only listed IDs are admitted. Comma-separated in env var form (e.g. `"0030,0042,0099"`). **In YAML, always quote IDs** to preserve leading zeros and avoid integer coercion (e.g. `["0234", "0030"]` — without quotes YAML strips the leading zero). Whitespace trimmed and IDs lowercased. Stored as `Set<String>` for O(1) lookup. |
+| `cce.emitter.facility-filter.ids` | List\<String\> | `[]` | `FACILITY_FILTER_IDS` | facility IDs to allow. Empty list = filter inactive (all events pass). Non-empty = an entry is admitted when its Organization ID or its Location ID is listed (see [api-reference.md §4.1](api-reference.md#41-facility-filter-skipped-200)); an entry naming no facility always passes. Comma-separated in env var form (e.g. `"0030,0042,0099"`). **In YAML, always quote IDs** to preserve leading zeros and avoid integer coercion (e.g. `["0234", "0030"]` — without quotes YAML strips the leading zero). Whitespace trimmed and IDs lowercased. Stored as `Set<String>` for O(1) lookup. |
 
 **Matching is case-insensitive.** Both the configured IDs and the resolved facility ID are lowercased before comparison, so `abc-123` in the allowlist admits an inbound `ABC-123`. Numeric facility codes are unaffected.
 
@@ -385,7 +385,7 @@ Registered in `InboundEventService` and `CollectorForwardingService` via constru
 | `tiberbu.cce.emitter.entries.failed` | Counter | `source`, `reason` | `InboundEventService` | Entries that failed adaptation (FHIR parsing or missing patient identifier), before ever reaching the Collector. `reason` is the exception's simple class name. |
 | `tiberbu.cce.emitter.collector.latency` | Timer | — | `CollectorForwardingService` | Collector forwarding round-trip latency |
 | `tiberbu.cce.emitter.collector.retries` | Counter | — | `CollectorForwardingService` | Retry attempts exhausted |
-| `tiberbu.cce.emitter.entries.filtered` | Counter | `source`, `facility`, `reason` | `FacilityFilter` | Events skipped by facility filter (not forwarded). `reason` value: `NOT_IN_ALLOWLIST`. |
+| `tiberbu.cce.emitter.entries.filtered` | Counter | `source`, `facility`, `reason` | `FacilityFilter` | Events skipped by facility filter (not forwarded). `reason` value: `NOT_IN_ALLOWLIST`. `facility`: every resolved ID, comma-separated, Organization first (`KE-SHRF-…,FID-…`). |
 | `tiberbu.cce.emitter.events.redacted` | Counter | `resource_type` | `ClinicalDataRedactor` | Events from which clinical fields were removed (§3.7) |
 | `tiberbu.cce.emitter.redaction.path.mismatch` | Counter | `resource_type`, `path` | `ClinicalDataRedactor` | A configured redaction path that matched nothing because it reached an array without `[]` — a configuration defect: that path is redacting nothing |
 

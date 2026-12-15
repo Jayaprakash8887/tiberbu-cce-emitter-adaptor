@@ -27,6 +27,7 @@ import org.springframework.stereotype.Component;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -144,8 +145,12 @@ public class SourceAdaptorService {
             SourceMetadata sourceMetadata = new SourceMetadata(
                     sourceIdentifier, facilityId, facilityName, correlationId, eventTime, sourcePath);
 
+            // The filter checks every facility ID the entry names: the Organization one above (also the
+            // CloudEvent's facilityid) and the Location one (tibERbu's FID code) — admitted if either is
+            // allowlisted. An entry naming neither still passes.
+            String locationFacilityId = facilityIdExtractor.extractLocationFacilityId(resource);
             try {
-                facilityFilter.enforceFilter(facilityId, sourceIdentifier);
+                facilityFilter.enforceFilterOnAny(Arrays.asList(facilityId, locationFacilityId), sourceIdentifier);
             } catch (FacilityFilterRejectedException filterDenied) {
                 // a denial is a terminal SKIPPED outcome for this entry only, not an aborting exception
                 return BundleEntryResult.skipped(TransformationResult.skipped(

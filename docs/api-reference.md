@@ -294,7 +294,16 @@ The sections below (4.3 onward) only apply to a bundle when **every** candidate 
 
 ### 4.1 Facility Filter Skipped (200)
 
-When `FACILITY_FILTER_IDS` is configured (non-empty) and an entry's resolved facility ID is not in the allowlist, that entry is denied by the facility filter and never forwarded to the Collector. A denial is a normal outcome, not an error, so callers should not retry. Entries with no resolvable facility ID (e.g. `Patient`, `Observation`) always pass through unconditionally, since there's nothing for the filter to check.
+When `FACILITY_FILTER_IDS` is configured (non-empty) and none of an entry's resolved facility IDs is in the allowlist, that entry is denied by the facility filter and never forwarded to the Collector. A denial is a normal outcome, not an error, so callers should not retry. Entries with no resolvable facility ID (e.g. `Patient`, `Observation`) always pass through unconditionally, since there's nothing for the filter to check.
+
+**Which IDs are checked.** tibERbu names a facility twice, and the filter checks both:
+
+| ID | Read from | Example |
+|---|---|---|
+| Organization | the `Organization/` reference `FacilityIdExtractor.extract` resolves (`Encounter.serviceProvider`, `Consent.organization`, a performer's `onBehalfOf`, …) — also the CloudEvent `facilityid` | `KE-SHRF-5FF8CB67-ACDA-4705-AD03` |
+| Location | `ServiceRequest.locationReference[]`, `Encounter.hospitalization.origin`, `Encounter.location[].location`, or a direct `location` (`Procedure`, `Immunization`, `MedicationDispense`) — the same fields, in the same order, the CCE matcher registers an event's facility from. The text after the last `/`, else `identifier.value`; a contained `#…` reference is skipped | `FID-01-116951-6` |
+
+The entry is admitted when **either** is listed, so an allowlist of `FID-…` codes works for events that also carry a `KE-SHRF-…` Organization. A denial's `reason` names every resolved ID, Organization first: `facilityId='KE-SHRF-5FF8CB67-ACDA-4705-AD03,FID-01-116951-6'`. The CloudEvent `facilityid` is not changed by this — it stays the Organization ID, or is absent.
 
 The whole request answers `status: "skipped"` only when **no** entry in the bundle reached the Collector, but **at least one** was cleanly filtered:
 
@@ -316,7 +325,7 @@ The whole request answers `status: "skipped"` only when **no** entry in the bund
 
 If a bundle has multiple entries and at least one of them *does* reach the Collector, the request is `202` instead — a filtered sibling entry still shows up in `events` with `outcome: "skipped"`, it just doesn't change the overall status. See [§2 Response Format](#response-format) for that mixed case.
 
-> **Note:** Configure `ids` with bare ID values only (e.g. `0030`, `1302`). `FacilityIdExtractor` strips a `ResourceType/` prefix during extraction — `Organization/1302` resolves to `1302` before reaching the filter.
+> **Note:** Configure `ids` with bare ID values only (e.g. `0030`, `1302`). `FacilityIdExtractor` strips a `ResourceType/` prefix during extraction — `Organization/1302` resolves to `1302`, `Location/FID-01-116951-6` to `FID-01-116951-6`, before reaching the filter.
 
 ### 4.2 Non-processable Payload (200 — Silently Ignored)
 

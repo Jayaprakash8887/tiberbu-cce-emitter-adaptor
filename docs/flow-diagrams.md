@@ -66,9 +66,9 @@ sequenceDiagram
     Svc->>Svc: Parse Bundle, skip every entry confirmed to be a Patient, iterate the rest
 
     loop Each candidate entry, independently
-        Svc->>Svc: parse resource, extract patient id, extract facility id
-        Svc->>Svc: FacilityFilter.enforceFilter(facilityId, sourceKey)
-        alt Denied by the filter
+        Svc->>Svc: parse resource, extract patient id, Organization facility id, Location facility id
+        Svc->>Svc: FacilityFilter.enforceFilterOnAny([organizationId, locationId], sourceKey)
+        alt Denied by the filter (no resolved id is allowlisted)
             Note over Svc: terminal BundleEntryResult — SKIPPED,<br/>this entry never reaches CloudEventEnvelopeBuilder
         else Passed (or no facility id to filter on)
             Svc->>CE: build(eventResource, patientId, type, metadata)
@@ -135,7 +135,7 @@ flowchart TD
     C1b --> C2
     C2 -->|No| J
     C2 -->|Yes| D["Process each candidate entry independently<br/>(one entry's outcome never affects another)"]
-    D --> E{"Per entry — facility filter pass?<br/>(no facility ID = pass)"}
+    D --> E{"Per entry — facility filter pass?<br/>(either facility ID allowlisted = pass;<br/>no facility ID = pass)"}
 
     E -->|No| S["This entry: SKIPPED"]
     E -->|Yes| F["This entry: forward to Collector<br/>→ FORWARDED or FAILED"]

@@ -118,4 +118,32 @@ class FacilityFilterPropertiesTest {
         assertThat(props.isFacilityAllowed("0030")).isTrue();
         assertThat(props.isFacilityAllowed("9999")).isFalse();
     }
+
+    @Test
+    @DisplayName("isAnyFacilityAllowed: admitted when ANY of an event's facility IDs is allowlisted")
+    void anyOfSeveralIdsAdmits() {
+        FacilityFilterProperties props = FacilityFilterProperties.of(List.of("FID-14-120988-7"));
+
+        // tibERbu's Organization ID is not on the list, its Location FID is
+        assertThat(props.isAnyFacilityAllowed(List.of("KE-SHRF-0078A2F8-22A9-4FEE-9FFD", "fid-14-120988-7"))).isTrue();
+        assertThat(props.isAnyFacilityAllowed(List.of("KE-SHRF-0078A2F8-22A9-4FEE-9FFD", "FID-47-114751-8"))).isFalse();
+        assertThat(props.isAnyFacilityAllowed(List.of("FID-47-114751-8"))).isFalse();
+    }
+
+    @Test
+    @DisplayName("isAnyFacilityAllowed: no resolved ID at all passes, like a null single ID")
+    void noResolvedIdPasses() {
+        FacilityFilterProperties props = FacilityFilterProperties.of(List.of("0030"));
+
+        assertThat(props.isAnyFacilityAllowed(Arrays.asList(null, "  ", ""))).isTrue();
+        assertThat(props.isAnyFacilityAllowed(List.of())).isTrue();
+        assertThat(props.isAnyFacilityAllowed(null)).isTrue();
+        assertThat(props.isAnyFacilityAllowed(Arrays.asList(null, "9999"))).isFalse();
+    }
+
+    @Test
+    @DisplayName("isAnyFacilityAllowed: an inactive filter admits everything")
+    void inactiveFilterAdmitsAnyList() {
+        assertThat(FacilityFilterProperties.of(List.of()).isAnyFacilityAllowed(List.of("9999", "FID-47-114751-8"))).isTrue();
+    }
 }
